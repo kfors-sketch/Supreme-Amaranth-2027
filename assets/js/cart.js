@@ -250,6 +250,9 @@ function lineMetaSignature(line){
       note: _normStr(m.itemNote || m.notes)
     });
   }
+  if (m.variantId || m.variantLabel) {
+    return JSON.stringify({ variant: _normStr(m.variantId || m.variantLabel), note: _normStr(m.itemNote || m.notes) });
+  }
   return "";
 }
 // =======================================================================

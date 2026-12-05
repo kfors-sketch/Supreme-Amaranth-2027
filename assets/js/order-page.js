@@ -380,16 +380,15 @@ function tourDetailHtml(meta){
 
           const isPreReg = /pre\s*reg/i.test(String(l.itemName||"")) || /pre[\s_-]*reg/i.test(String(l.itemId||""));
           const memberLabelForLine = (attObj?.memberType === "voting") ? "Voting" : ((attObj?.memberType === "non_voting") ? "Non-Voting" : "");
-          const memberLine = (isPreReg && memberLabelForLine)
-            ? `<div class="tiny" style="opacity:.85;">Member: ${memberLabelForLine}</div>`
-            : "";
+          const registrationSuffix = isPreReg && memberLabelForLine ? ` (${memberLabelForLine})` : "";
 
-          const detail = memberLine + transportDetail + tourDetail + (banquetNotes
+          const showItemNote = itemNote && !(isPreReg && /^Member:\s*(?:Non[-_ ]?)?Voting$/i.test(itemNote.trim()));
+          const detail = transportDetail + tourDetail + (banquetNotes
             ? `<div class="tiny" style="opacity:.85;">Notes: ${banquetNotes.replace(
                 /</g,
                 "&lt;"
               )}</div>`
-            : (!tourDetail && itemNote)
+            : (!tourDetail && showItemNote)
             ? `<div class="tiny" style="opacity:.85;">Note: ${itemNote.replace(
                 /</g,
                 "&lt;"
@@ -404,6 +403,10 @@ function tourDetailHtml(meta){
           const corsageSuffix = (String(l.itemId||"").toLowerCase() === "corsage")
             ? (corsageLabel || corsageWear ? ` (${[corsageLabel, corsageWear].filter(Boolean).map(s=>String(s).replace(/</g,"&lt;")).join(" • ")})` : "")
             : "";
+          const variantLabel = String(l.meta?.variantLabel || "").trim();
+          const variantSuffix = variantLabel && String(l.itemId || "").toLowerCase() !== "corsage"
+            ? ` — ${escapeHtml(variantLabel)}`
+            : "";
           const price = normalizePrice(l.unitPrice);
           const qty = Number(l.qty || 0);
           const lineTotal = price * qty;
@@ -411,7 +414,7 @@ function tourDetailHtml(meta){
 
           return `
             <tr>
-              <td>${(l.itemName || "") + (corsageSuffix || "")}${detail}</td>
+              <td>${(l.itemName || "") + corsageSuffix + variantSuffix + registrationSuffix}${detail}</td>
               <td class="ta-center">${qty}</td>
               <td class="ta-right">${money(price)}</td>
               <td class="ta-right">${money(lineTotal)}</td>

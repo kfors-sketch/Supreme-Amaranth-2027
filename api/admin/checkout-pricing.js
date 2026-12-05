@@ -31,10 +31,9 @@ function findVariant(item, line) {
   ) || null;
 }
 
-function configuredPrice(item, line, kind) {
+function configuredPrice(item, line, kind, variant) {
   const meta = line?.meta || {};
   const priceMode = norm(item?.priceMode || item?.paymentMode || line?.priceMode || "fixed");
-  const variant = findVariant(item, line);
   if (variant) return money(variant.price ?? item.price ?? 0);
 
   if (priceMode === "none") return 0;
@@ -52,7 +51,7 @@ function configuredPrice(item, line, kind) {
   }
 
   if (line.priceMode === "bundle") {
-    const bundles = Array.isArray(item?.bundles) ? item.bundles : variants;
+    const bundles = Array.isArray(item?.bundles) ? item.bundles : (item.variants || []);
     const wantedQty = Number(line.bundleQty || meta.bundleQty || 0);
     const bundle = bundles.find((b) => Number(b?.qty ?? b?.quantity ?? b?.id) === wantedQty);
     if (!bundle) throw new Error(`unknown-bundle:${item.id}`);
@@ -114,7 +113,8 @@ export function resolveCheckoutLines({ lines, catalogs, nowMs = Date.now() }) {
       throw new Error(`quantity-limit:${item.id}`);
     }
     quantities.set(quantityKey, aggregateQty);
-    const unitPrice = isFreeRegistration ? 0 : configuredPrice(item, original, kindRaw || kind);
+    const variant = findVariant(item, original);
+    const unitPrice = isFreeRegistration ? 0 : configuredPrice(item, original, kindRaw || kind, variant);
     const resolved = {
       ...original,
       itemId: item.id,
@@ -123,7 +123,10 @@ export function resolveCheckoutLines({ lines, catalogs, nowMs = Date.now() }) {
       qty,
       unitPrice,
       bundleTotalCents: norm(original.priceMode) === "bundle" ? Math.round(unitPrice * 100) : original.bundleTotalCents,
-      meta: { ...(original.meta || {}) },
+      meta: {
+        ...(original.meta || {}),
+        variantLabel: String(variant?.label || variant?.name || ""),
+      },
     };
     output.push(resolved);
 

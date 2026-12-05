@@ -121,6 +121,8 @@ export async function saveOrderFromSession(sessionLike, extra = {}) {
           meta.courtNum ||
           "",
         attendeeNotes: meta.attendeeNotes || "",
+        variantLabel: meta.variantLabel || "",
+        votingStatus: meta.votingStatus || meta.voting_status || "",
         dietaryNote: meta.dietaryNote || "",
         corsageChoice: meta.corsageChoice || meta.corsage_choice || meta.corsageType || meta.corsage_type || meta.choice || meta.selection || meta.style || meta.color || "",
         corsageWear: meta.corsageWear || meta.corsage_wear || meta.wear || meta.wearStyle || "",
