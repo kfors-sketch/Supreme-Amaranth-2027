@@ -174,6 +174,9 @@ export async function handleCheckoutRoute(req, res, ctx = {}) {
                   }
                 }
               
+                const variantLabel = String(l.meta?.variantLabel || "").trim();
+                if (!looksLikeCorsage && variantLabel) displayName += ` — ${variantLabel}`;
+
                 // Pre-Registration: include Voting / Non-Voting in the item name so it shows up in
                 // - Stripe customer email receipts
                 // - Our emailed receipt / success.html receipt
@@ -186,20 +189,19 @@ export async function handleCheckoutRoute(req, res, ctx = {}) {
                     null;
 
                   const votingRaw =
-                    l?.meta?.votingStatus ??
+                    l?.meta?.attendeeMemberType || (l?.meta?.votingStatus ??
                     l?.meta?.voting_status ??
                     l?.meta?.voting ??
                     l?.meta?.votingType ??
                     l?.meta?.voting_type ??
                     l?.meta?.votingFlag ??
-                    l?.meta?.voting_flag ??
-                    "";
+                    l?.meta?.voting_flag ?? "");
 
                   let votingLabel = "";
-                  if (votingBool === true) votingLabel = "Voting";
-                  else if (votingBool === false) votingLabel = "Non-Voting";
+                  if (!votingRaw && votingBool === true) votingLabel = "Voting";
+                  else if (!votingRaw && votingBool === false) votingLabel = "Non-Voting";
                   else {
-                    const vr = String(votingRaw ?? "").trim().toLowerCase();
+                    const vr = String(votingRaw ?? "").trim().toLowerCase().replace(/[_\s]+/g, "-");
                     if (vr) {
                       if (/non\s*-?\s*voting/.test(vr) || /nonvoting/.test(vr) || vr === "nv") votingLabel = "Non-Voting";
                       else if (/\bvoting\b/.test(vr) || vr === "v") votingLabel = "Voting";
@@ -236,16 +238,8 @@ if (isPreReg && !votingLabel) {
                       displayName = `${displayName} (${votingLabel})`;
                     }
 
-                    // Also ensure it shows up like banquet notes in our receipt:
-                    // put it into itemNote if no other notes exist.
-                    try {
-                      l.meta = l.meta || {};
-                      const hasNotes =
-                        !!(l.meta.itemNote || l.meta.item_note || l.meta.attendeeNotes || l.meta.dietaryNote);
-                      if (!hasNotes) {
-                        l.meta.itemNote = `Member: ${votingLabel}`;
-                      }
-                    } catch {}
+                    l.meta.votingStatus = votingLabel;
+                    l.meta.isVoting = String(votingLabel === "Voting");
                   }
                 } catch {}
 } catch {}
@@ -266,6 +260,7 @@ if (isPreReg && !votingLabel) {
                     metadata: {
                       itemId: l.itemId || "",
                       itemType: l.itemType || "",
+                      ...(l.meta?.variantLabel ? { variantLabel: l.meta.variantLabel } : {}),
                       attendeeId: l.attendeeId || "",
                       attendeeName: l.meta?.attendeeName || "",
                       attendeeTitle: l.meta?.attendeeTitle || "",

@@ -2,6 +2,7 @@
 import { cents, kvGetSafe, kvSetSafe } from "./kv-utils.js";
 import { resend, RESEND_FROM, REPLY_TO, EMAIL_RECEIPTS, sleep, sendWithRetry, recordMailLog } from "./mail-utils.js";
 import { objectsToXlsxBuffer } from "./export-utils.js";
+import { extractTransportationFromMeta } from "./transportation.js";
 
 function computeStripeProcessingFeeFromLines(
   lines,
@@ -47,6 +48,38 @@ function absoluteUrl(path = "/") {
   return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
+function escapeReceiptHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]
+  );
+}
+
+function renderTransportationDetails(ride) {
+  if (!ride) return "";
+  const details = [`Passengers: ${ride.passengerCount}`];
+  for (const passenger of ride.passengers) {
+    const contact = [
+      passenger.name,
+      passenger.phone && `Cell: ${passenger.phone}`,
+      passenger.email && `Email: ${passenger.email}`,
+    ].filter(Boolean);
+    if (contact.length) details.push(`Passenger ${passenger.number}: ${contact.join(" · ")}`);
+  }
+  for (const [label, flight] of [["Pickup", ride.pickup], ["Drop-off", ride.dropoff]]) {
+    const fields = [
+      flight.airport && `Airport: ${flight.airport}`,
+      flight.airline && `Airline: ${flight.airline}`,
+      flight.flight && `Flight: ${flight.flight}`,
+      flight.datetime && `Date and time: ${flight.datetime}`,
+      flight.notes && `Notes: ${flight.notes}`,
+    ].filter(Boolean);
+    details.push(`${label}: ${flight.needed ? fields.join(" · ") || "Requested" : "Not requested"}`);
+  }
+  return details.map((detail) =>
+    `<div style="font-size:12px;color:#444;margin-top:2px">${escapeReceiptHtml(detail)}</div>`
+  ).join("");
+}
+
 function renderOrderEmailHTML(order) {
   const money = (c) =>
     (Number(c || 0) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -56,6 +89,7 @@ function renderOrderEmailHTML(order) {
   const lines = order.lines || [];
 
   const topCatalog = [];
+  const transportation = [];
   const attendeeGroups = {};
   let processingFeeCents = 0;
   let intlFeeCents = 0;
@@ -83,6 +117,11 @@ function renderOrderEmailHTML(order) {
       return;
     }
 
+    if (cat === "transportation" || itemId === "transportation" || extractTransportationFromMeta(li.meta)) {
+      transportation.push(li);
+      return;
+    }
+
     const isBanquet = cat === "banquet" || /banquet/i.test(name);
     const isAddon = cat === "addon" || /addon/i.test(li.meta?.itemType || "") || /addon/i.test(name);
     const isTour = cat === "tour" || String(li.meta?.itemType || "").toLowerCase() === "tour";
@@ -104,6 +143,10 @@ function renderOrderEmailHTML(order) {
 
         // Corsage: append choice + wear style directly on the line item label
         let itemLabel = li.itemName || "";
+        const variantLabel = String(li.meta?.variantLabel || "").trim();
+        if (itemIdLower !== "corsage" && variantLabel && !itemLabel.endsWith(` — ${variantLabel}`)) {
+          itemLabel += ` — ${variantLabel}`;
+        }
         // Pre-Registration: append Voting / Non-Voting to label + notes (receipt-safe)
         const itemNameLower = String(li.itemName || "").toLowerCase();
         const isPreReg =
@@ -129,7 +172,7 @@ function renderOrderEmailHTML(order) {
             .join(" ")
             .toLowerCase();
 
-          if (/non\s*-?\s*voting/.test(blob) || /nonvoting/.test(blob)) preRegVotingLabel = "Non-Voting";
+          if (/non[\s_-]*voting/.test(blob) || /nonvoting/.test(blob)) preRegVotingLabel = "Non-Voting";
           else if (/\bvoting\b/.test(blob)) preRegVotingLabel = "Voting";
 
           if (preRegVotingLabel) {
@@ -151,18 +194,17 @@ function renderOrderEmailHTML(order) {
 
           // Only append choice if it's not already present in the existing itemName
           if (choiceLabel && !baseLower.includes(choiceLabel.toLowerCase())) {
-            itemLabel += ` (${choiceLabel.replace(/</g,"&lt;")})`;
+            itemLabel += ` (${choiceLabel})`;
           }
 }
 
-        const preRegNotes =
-          isPreReg && preRegVotingLabel ? `Member: ${preRegVotingLabel}` : "";
-
-        const notes = isBanquet
-          ? [li.meta?.attendeeNotes, li.meta?.dietaryNote].filter(Boolean).join("; ")
-          : [li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote, preRegNotes]
-              .filter(Boolean)
-              .join("; ");
+        const ride = extractTransportationFromMeta(li.meta);
+        const noteFields = isBanquet
+          ? [li.meta?.attendeeNotes, li.meta?.dietaryNote]
+          : [li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote];
+        const notes = [...new Set(noteFields.filter((note) =>
+          note && !(isPreReg && /^Member:\s*(?:Non[-_ ]?)?Voting$/i.test(String(note).trim()))
+        ))].join("; ");
         const notesRow = notes
           ? `<div style="font-size:12px;color:#444;margin-top:2px">Notes: ${String(notes).replace(
               /</g,
@@ -173,7 +215,7 @@ function renderOrderEmailHTML(order) {
         return `
         <tr>
           <td style="padding:8px;border-bottom:1px solid #eee">
-            ${itemLabel}${notesRow}
+            ${escapeReceiptHtml(itemLabel)}${renderTransportationDetails(ride)}${notesRow}
           </td>
           <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${Number(
             li.qty || 1
@@ -218,6 +260,10 @@ function renderOrderEmailHTML(order) {
         <div style="font-weight:700;margin:8px 0 6px">${purchaserName} — Catalog Items</div>
         ${renderTable(topCatalog)}
       </div>`
+    : "";
+
+  const transportationHtml = transportation.length
+    ? `<div style="margin-top:14px"><div style="font-weight:700;margin:8px 0 6px">Airport Transportation</div>${renderTable(transportation)}</div>`
     : "";
 
   const attendeeHtml = Object.entries(attendeeGroups)
@@ -314,8 +360,7 @@ function renderOrderEmailHTML(order) {
     </div>
 
     <h2 style="margin:16px 0 8px">Order Summary</h2>
-    ${topCatalogHtml}
-    ${attendeeHtml || "<p>No items.</p>"}
+    ${topCatalogHtml}${transportationHtml}${attendeeHtml || (!topCatalogHtml && !transportationHtml ? "<p>No items.</p>" : "")}
 
     <table style="width:100%;border-collapse:collapse;margin-top:12px">
       <tfoot>
