@@ -56,14 +56,24 @@ function escapeReceiptHtml(value) {
 
 function renderTransportationDetails(ride) {
   if (!ride) return "";
-  const passengers = ride.passengers.map((passenger) =>
-    [passenger.name, passenger.phone].filter(Boolean).join(" · ")
-  ).filter(Boolean);
-  const details = passengers.length ? [`Passengers: ${passengers.join(", ")}`] : [];
+  const details = [`Passengers: ${ride.passengerCount}`];
+  for (const passenger of ride.passengers) {
+    const contact = [
+      passenger.name,
+      passenger.phone && `Cell: ${passenger.phone}`,
+      passenger.email && `Email: ${passenger.email}`,
+    ].filter(Boolean);
+    if (contact.length) details.push(`Passenger ${passenger.number}: ${contact.join(" · ")}`);
+  }
   for (const [label, flight] of [["Pickup", ride.pickup], ["Drop-off", ride.dropoff]]) {
-    if (!flight.needed) continue;
-    const flightDetails = [flight.airport, flight.airline, flight.flight, flight.datetime, flight.notes].filter(Boolean);
-    details.push(`${label}: ${flightDetails.join(" · ") || "Requested"}`);
+    const fields = [
+      flight.airport && `Airport: ${flight.airport}`,
+      flight.airline && `Airline: ${flight.airline}`,
+      flight.flight && `Flight: ${flight.flight}`,
+      flight.datetime && `Date and time: ${flight.datetime}`,
+      flight.notes && `Notes: ${flight.notes}`,
+    ].filter(Boolean);
+    details.push(`${label}: ${flight.needed ? fields.join(" · ") || "Requested" : "Not requested"}`);
   }
   return details.map((detail) =>
     `<div style="font-size:12px;color:#444;margin-top:2px">${escapeReceiptHtml(detail)}</div>`
