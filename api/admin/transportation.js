@@ -136,9 +136,9 @@ export function transportationNotes(t) {
 export function transportationRowFields(t) {
   if (!t) return {};
   const passengers = Array.isArray(t.passengers) ? t.passengers : [];
-  const names = passengers.map(p => p.name).filter(Boolean).join("; ");
-  const phones = passengers.map(p => p.phone).filter(Boolean).join("; ");
-  const emails = passengers.map(p => p.email).filter(Boolean).join("; ");
+  const names = passengers.map(p => p.name).join("; ");
+  const phones = passengers.map(p => p.phone).join("; ");
+  const emails = passengers.map(p => p.email).join("; ");
 
   return {
     passenger_count: t.passengerCount || passengers.length || 0,

@@ -82,6 +82,7 @@
       tourName:tour.name||"",
       tourDateTime:tour.tourDateTime||"",
       tourLocation:tour.location||"",
+      tourTransportation:tour.transportation||"",
       attendeeId,
       attendeeName:attendee.name||"",
       attendeeEmail:attendee.email||"",
