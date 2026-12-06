@@ -3,6 +3,7 @@ import { cents, kvGetSafe, kvSetSafe } from "./kv-utils.js";
 import { resend, RESEND_FROM, REPLY_TO, EMAIL_RECEIPTS, sleep, sendWithRetry, recordMailLog } from "./mail-utils.js";
 import { objectsToXlsxBuffer } from "./export-utils.js";
 import { extractTransportationFromMeta } from "./transportation.js";
+import { extractTourFromMeta, isTourLine, tourNotes } from "./tour-reports.js";
 
 function computeStripeProcessingFeeFromLines(
   lines,
@@ -124,7 +125,7 @@ function renderOrderEmailHTML(order) {
 
     const isBanquet = cat === "banquet" || /banquet/i.test(name);
     const isAddon = cat === "addon" || /addon/i.test(li.meta?.itemType || "") || /addon/i.test(name);
-    const isTour = cat === "tour" || String(li.meta?.itemType || "").toLowerCase() === "tour";
+    const isTour = isTourLine(li);
 
     if (isBanquet || isAddon || isTour) {
       const attName = (li.meta && li.meta.attendeeName) || purchaserName;
@@ -199,9 +200,14 @@ function renderOrderEmailHTML(order) {
 }
 
         const ride = extractTransportationFromMeta(li.meta);
+        const tour = isTourLine(li) ? extractTourFromMeta(li.meta) : null;
+        const tourDetails = tour ? tourNotes({ ...tour, notes: "" }) : "";
+        const tourDetailsRow = tourDetails
+          ? `<div style="font-size:12px;color:#444;margin-top:2px">${escapeReceiptHtml(tourDetails)}</div>`
+          : "";
         const noteFields = isBanquet
           ? [li.meta?.attendeeNotes, li.meta?.dietaryNote]
-          : [li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote];
+          : [li.meta?.itemNote, tour?.notes, li.meta?.attendeeNotes, li.meta?.dietaryNote];
         const notes = [...new Set(noteFields.filter((note) =>
           note && !(isPreReg && /^Member:\s*(?:Non[-_ ]?)?Voting$/i.test(String(note).trim()))
         ))].join("; ");
@@ -215,7 +221,7 @@ function renderOrderEmailHTML(order) {
         return `
         <tr>
           <td style="padding:8px;border-bottom:1px solid #eee">
-            ${escapeReceiptHtml(itemLabel)}${renderTransportationDetails(ride)}${notesRow}
+            ${escapeReceiptHtml(itemLabel)}${renderTransportationDetails(ride)}${tourDetailsRow}${notesRow}
           </td>
           <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${Number(
             li.qty || 1
