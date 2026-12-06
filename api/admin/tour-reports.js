@@ -26,17 +26,18 @@ export function extractTourFromMeta(meta = {}) {
   const first = safeArray(m.tourAttendees)[0] || null;
   const src = reg || first || m;
 
-  const cellPhone = cleanString(src.cellPhone || src.phone || m.cellPhone);
+  const cellPhone = cleanString(src.cellPhone || src.phone || m.cellPhone || m.attendeePhone);
   const accessibility = cleanString(src.accessibility || src.mobilityAccessibility || m.accessibility || m.mobilityAccessibility);
   const notes = cleanString(src.notes || m.tourNotes || m.notes || m.itemNote);
 
-  if (!cellPhone && !accessibility && !notes && !cleanString(m.tourId || m.tourName || m.tourDateTime || m.tourLocation)) return null;
+  if (!cellPhone && !accessibility && !notes && !cleanString(m.tourId || m.tourName || m.tourDateTime || m.tourLocation || m.tourTransportation)) return null;
 
   return {
     tourId: cleanString(m.tourId || ""),
     tourName: cleanString(m.tourName || ""),
     tourDateTime: cleanString(m.tourDateTime || ""),
     tourLocation: cleanString(m.tourLocation || ""),
+    tourTransportation: cleanString(m.tourTransportation || ""),
     attendeeName: cleanString(src.attendeeName || m.attendeeName || ""),
     cellPhone,
     accessibility,
@@ -48,6 +49,9 @@ export function tourNotes(t) {
   if (!t) return "";
   const bits = [];
   if (t.cellPhone) bits.push(`Cell: ${t.cellPhone}`);
+  if (t.tourDateTime) bits.push(`Tour date/time: ${t.tourDateTime}`);
+  if (t.tourLocation) bits.push(`Meeting location: ${t.tourLocation}`);
+  if (t.tourTransportation) bits.push(`Transportation: ${t.tourTransportation}`);
   if (t.accessibility) bits.push(`Accessibility: ${t.accessibility}`);
   if (t.notes) bits.push(t.notes);
   return bits.filter(Boolean).join("; ");
@@ -59,6 +63,7 @@ export function tourRowFields(t, meta = {}) {
   return {
     tour_datetime: tour.tourDateTime || cleanString(m.tourDateTime || ""),
     tour_location: tour.tourLocation || cleanString(m.tourLocation || ""),
+    tour_transportation: tour.tourTransportation || cleanString(m.tourTransportation || ""),
     tour_cell_phone: tour.cellPhone || cleanString(m.cellPhone || m.attendeePhone || ""),
     tour_accessibility: tour.accessibility || cleanString(m.accessibility || m.mobilityAccessibility || ""),
     tour_notes: tour.notes || cleanString(m.tourNotes || ""),

@@ -138,6 +138,7 @@ export function combineDirectoryProceedingsRows(rows) {
       row.proceedings_qty = Number(row.proceedings_qty || 0) + qty;
       row.proceedings_cost_value = Number(row.proceedings_cost_value || 0) + gross;
     }
+    if (r.variant) pushNote(row.notes_parts, `${itemBase === "directory" ? "Directory" : "Proceedings"}: ${qty} × ${r.variant}`);
     pushNote(row.notes_parts, r?.notes);
   }
 
@@ -310,11 +311,12 @@ const from = RESEND_FROM;
   }
 
   if (isTourKind) {
-    EMAIL_COLUMNS = ["#", "date", "attendee", "attendee_title", "tour_cell_phone", "attendee_email", "court", "court_number", "item", "tour_datetime", "tour_location", "tour_accessibility", "qty", "notes"];
+    EMAIL_COLUMNS = ["#", "date", "attendee", "attendee_title", "tour_cell_phone", "attendee_email", "court", "court_number", "item", "tour_datetime", "tour_location", "tour_transportation", "tour_accessibility", "tour_notes", "qty", "notes"];
     EMAIL_HEADER_LABELS = {
       "#": "#", date: "Order Date (Eastern)", attendee: "Attendee", attendee_title: "Title",
       tour_cell_phone: "Cell Phone", attendee_email: "Email", court: "Court", court_number: "Court #",
-      item: "Tour", tour_datetime: "Tour Date/Time", tour_location: "Meeting Location", tour_accessibility: "Mobility / Accessibility",
+      item: "Tour", tour_datetime: "Tour Date/Time", tour_location: "Meeting Location", tour_transportation: "Tour Transportation",
+      tour_accessibility: "Mobility / Accessibility", tour_notes: "Tour Notes",
       qty: "Qty", notes: "Notes"
     };
   }
@@ -534,6 +536,8 @@ const from = RESEND_FROM;
     if ((EMAIL_COLUMNS || []).includes("tour_cell_phone")) baseRow.tour_cell_phone = r.tour_cell_phone || r.attendee_phone || "";
     if ((EMAIL_COLUMNS || []).includes("tour_datetime")) baseRow.tour_datetime = r.tour_datetime || "";
     if ((EMAIL_COLUMNS || []).includes("tour_location")) baseRow.tour_location = r.tour_location || "";
+    if ((EMAIL_COLUMNS || []).includes("tour_transportation")) baseRow.tour_transportation = r.tour_transportation || "";
+    if ((EMAIL_COLUMNS || []).includes("tour_notes")) baseRow.tour_notes = r.tour_notes || "";
     if ((EMAIL_COLUMNS || []).includes("tour_accessibility")) baseRow.tour_accessibility = r.tour_accessibility || "";
     if ((EMAIL_COLUMNS || []).includes("passenger_count")) baseRow.passenger_count = r.passenger_count || "";
     if ((EMAIL_COLUMNS || []).includes("passenger_names")) baseRow.passenger_names = r.passenger_names || "";

@@ -428,6 +428,7 @@ export async function handleOrdersRoute(req, res, ctx = {}) {
             for (let i = 1; i < passengerTotal; i++) {
               const detail = {};
               for (const key of headers) detail[key] = "";
+              detail.id = row.id || "";
               detail.passenger_names = names[i] || "";
               detail.passenger_phones = formatPhone(phones[i] || "");
               detail.passenger_emails = emails[i] || "";

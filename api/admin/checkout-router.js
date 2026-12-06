@@ -365,6 +365,13 @@ corsageNote:
                       bundleQty: isBundle ? String(l.bundleQty || "") : "",
                       bundleTotalCents: isBundle ? String(unit_amount) : "",
                       loveGiftAmountCents: String(unit_amount),
+                      ...(l.itemType === "tour" ? {
+                        tourDateTime: String(l.meta?.tourDateTime || "").slice(0, 500),
+                        tourLocation: String(l.meta?.tourLocation || "").slice(0, 500),
+                        tourTransportation: String(l.meta?.tourTransportation || "").slice(0, 500),
+                        cellPhone: String(l.meta?.cellPhone || l.meta?.attendeePhone || "").slice(0, 500),
+                        accessibility: String(l.meta?.accessibility || "").slice(0, 500),
+                      } : {}),
                       ...transportationMetadata,
                     },
                   },

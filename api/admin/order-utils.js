@@ -122,6 +122,11 @@ export async function saveOrderFromSession(sessionLike, extra = {}) {
           "",
         attendeeNotes: meta.attendeeNotes || "",
         variantLabel: meta.variantLabel || "",
+        tourDateTime: meta.tourDateTime || "",
+        tourLocation: meta.tourLocation || "",
+        tourTransportation: meta.tourTransportation || "",
+        cellPhone: meta.cellPhone || "",
+        accessibility: meta.accessibility || "",
         votingStatus: meta.votingStatus || meta.voting_status || "",
         dietaryNote: meta.dietaryNote || "",
         corsageChoice: meta.corsageChoice || meta.corsage_choice || meta.corsageType || meta.corsage_type || meta.choice || meta.selection || meta.style || meta.color || "",
@@ -304,8 +309,8 @@ export function flattenOrderToRows(o) {
     const base = baseKey(rawId);
     const transport = extractTransportationFromMeta(li.meta || {});
     const isTransport = !!transport || isTransportationMeta(li.meta || {});
-    const tour = extractTourFromMeta(li.meta || {});
-    const isTour = !!tour || isTourLine(li);
+    const isTour = isTourLine(li);
+    const tour = isTour ? extractTourFromMeta(li.meta || {}) : null;
 
     rows.push({
       id: o.id,
@@ -326,6 +331,8 @@ export function flattenOrderToRows(o) {
       category: isTransport ? "transportation" : isTour ? "tour" : (li.category || "other"),
       item: li.itemName || "",
       item_id: rawId,
+      variant: li.meta?.variantLabel || "",
+      voting_status: li.meta?.votingStatus || "",
       corsage_wear: /(corsage|boutonniere)/.test(base) ? (li.meta?.corsageWear || li.meta?.corsage_wear || "") : "",
       qty: li.qty || 1,
       price: (li.unitPrice || 0) / 100,
@@ -337,7 +344,7 @@ export function flattenOrderToRows(o) {
         isTransport
           ? [transportationNotes(transport), li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote].filter(Boolean).join("; ")
           : isTour
-          ? [tourNotes(tour), li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote].filter(Boolean).join("; ")
+          ? [tourNotes(tour), tour ? "" : li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote].filter(Boolean).join("; ")
           : li.category === "banquet"
           ? [li.meta?.attendeeNotes, li.meta?.dietaryNote].filter(Boolean).join("; ")
           : [li.meta?.itemNote, li.meta?.attendeeNotes, li.meta?.dietaryNote]
@@ -345,7 +352,7 @@ export function flattenOrderToRows(o) {
           .join("; ")
           ,
       ...transportationRowFields(transport),
-      ...tourRowFields(tour, li.meta || {}),
+      ...tourRowFields(tour, isTour ? li.meta || {} : {}),
       _itemId: rawId,
       _itemBase: base,
       _itemKey: normalizeKey(rawId),
@@ -430,6 +437,8 @@ export function collectAttendeesFromOrders(
         court_number: r.court_number,
         item: r.item,
         item_id: r.item_id,
+        variant: r.variant || "",
+        voting_status: r.voting_status || "",
         qty: r.qty,
         notes: r.notes,
         passenger_count: r.passenger_count || "",
@@ -450,6 +459,7 @@ export function collectAttendeesFromOrders(
         dropoff_notes: r.dropoff_notes || "",
         tour_datetime: r.tour_datetime || "",
         tour_location: r.tour_location || "",
+        tour_transportation: r.tour_transportation || "",
         tour_cell_phone: r.tour_cell_phone || "",
         tour_accessibility: r.tour_accessibility || "",
         tour_notes: r.tour_notes || "",
