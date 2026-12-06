@@ -307,6 +307,9 @@ export function flattenOrderToRows(o) {
     const net = li.gross;
     const rawId = li.itemId || "";
     const base = baseKey(rawId);
+    const isFee = li.category === "fee" || li.meta?.itemType === "fee" ||
+      base === "processing-fee" || base === "intl-fee" ||
+      (!rawId && /^(?:(?:online|international card) )?processing fee(?: \(3%\))?$/i.test(String(li.itemName || "").trim()));
     const transport = extractTransportationFromMeta(li.meta || {});
     const isTransport = !!transport || isTransportationMeta(li.meta || {});
     const isTour = isTourLine(li);
@@ -328,7 +331,7 @@ export function flattenOrderToRows(o) {
       attendee_state: li.meta?.attendeeState || "",
       attendee_postal: li.meta?.attendeePostal || "",
       attendee_country: li.meta?.attendeeCountry || "",
-      category: isTransport ? "transportation" : isTour ? "tour" : (li.category || "other"),
+      category: isFee ? "fee" : isTransport ? "transportation" : isTour ? "tour" : (li.category || "other"),
       item: li.itemName || "",
       item_id: rawId,
       variant: li.meta?.variantLabel || "",
@@ -363,43 +366,6 @@ export function flattenOrderToRows(o) {
     });
   });
 
-  const feeLine = (o.lines || []).find((li) => /processing fee/i.test(li.itemName || ""));
-  if (feeLine) {
-    rows.push({
-      id: o.id,
-      date: new Date(o.created || Date.now()).toISOString(),
-      purchaser: o.purchaser?.name || o.customer_email || "",
-      attendee: "",
-      attendee_title: "",
-      attendee_email: "",
-      attendee_phone: "",
-      court: "",
-      court_number: "",
-      attendee_addr1: "",
-      attendee_addr2: "",
-      attendee_city: "",
-      attendee_state: "",
-      attendee_postal: "",
-      attendee_country: "",
-      category: "other",
-      item: feeLine.itemName || "Processing Fee",
-      item_id: "",
-      qty: feeLine.qty || 1,
-      price: (feeLine.unitPrice || 0) / 100,
-      gross: (feeLine.gross || 0) / 100,
-      net: (feeLine.gross || 0) / 100,
-      fees: 0,
-      status: o.status || "paid",
-      notes: "",
-      _itemId: "",
-      _itemBase: "",
-      _itemKey: "",
-      _pi: o.payment_intent || "",
-      _charge: o.charge || "",
-      _session: o.id,
-      mode,
-    });
-  }
   return rows;
 }
 
