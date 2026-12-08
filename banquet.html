@@ -111,6 +111,8 @@
     </section>
     <section class="panel" id="registration-and-more">
       <h2>Registration and More</h2>
+      <p id="competition-status" role="status" hidden></p>
+      <p><a href="/ritualistic-excellence.html" class="btn">Ritualistic Excellence Competition applications</a></p>
       <div class="grid-2 mt-lg" id="addonsGrid" data-addon-group="general"></div>
     </section>
   </main>
@@ -777,5 +779,15 @@ const out = _add(copy);
 
 
   <script src="assets/js/tours-nav-helper.js"></script>
+<script>
+    const applicationStatus = new URLSearchParams(location.search).get("competition");
+    if (["test", "submitted"].includes(applicationStatus)) {
+      const message = document.getElementById("competition-status");
+      message.textContent = applicationStatus === "test"
+        ? "Test application complete. No email was sent."
+        : "Your competition application was submitted.";
+      message.hidden = false;
+    }
+  </script>
 </body>
 </html>

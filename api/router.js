@@ -11,6 +11,7 @@ import { handleReceiptsZipRoute } from "./admin/receipts-router.js";
 import { handleYoyRoute } from "./admin/yoy-router.js";
 import { handleCatalogRoute } from "./admin/catalog-router.js";
 import { handleSettingsRoute } from "./admin/settings-router.js";
+import { handleRitualisticApplication } from "./admin/ritualistic-application.js";
 import { handleContactRoute } from "./admin/contact-router.js";
 import { handleItemsRoute } from "./admin/items-router.js";
 import { handleAuthRoute } from "./admin/auth-router.js";
@@ -130,6 +131,7 @@ export default async function handler(req, res) {
         errResponse,
       };
 
+      if (await handleRitualisticApplication(req, res, baseCtx)) return;
       if (await handleVisitsRoute(req, res, baseCtx)) return;
       if (await handleReceiptsZipRoute(req, res, baseCtx)) return;
       if (await handleYoyRoute(req, res, baseCtx)) return;
@@ -200,6 +202,7 @@ export default async function handler(req, res) {
         errResponse,
       };
 
+      if (await handleRitualisticApplication(req, res, baseCtx)) return;
       if (await handleVisitsRoute(req, res, baseCtx)) return;
       if (await handleReceiptsZipRoute(req, res, baseCtx)) return;
 
