@@ -86,7 +86,7 @@ export function calculateProcessingFeeCents(subtotalCents, pct = 2.9, flatDollar
   return Math.max(0, Math.ceil((base + flat) / (1 - rate)) - base);
 }
 
-export function resolveCheckoutLines({ lines, catalogs, nowMs = Date.now() }) {
+export function resolveCheckoutLines({ lines, catalogs, donationCents = 0, nowMs = Date.now() }) {
   if (!Array.isArray(lines) || !lines.length) throw new Error("no-items");
   const output = [];
   let shippingCents = 0;
@@ -139,6 +139,20 @@ export function resolveCheckoutLines({ lines, catalogs, nowMs = Date.now() }) {
     if (["catalog", "supplies", "charity", "product"].includes(kindRaw)) {
       shippingCents = Math.max(shippingCents, Number(item.shippingCents || 0));
     }
+  }
+
+  if (!Number.isSafeInteger(donationCents) || donationCents < 0 || donationCents > 99_999_999) {
+    throw new Error("invalid-donation-amount");
+  }
+  if (donationCents > 0 && output.length > 0) {
+    output.push({
+      itemId: "cart-donation",
+      itemType: "donation",
+      itemName: "Donation",
+      qty: 1,
+      unitPrice: donationCents / 100,
+      meta: {},
+    });
   }
 
   if (shippingCents > 0) {

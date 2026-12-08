@@ -205,6 +205,12 @@
 
       <div id="order-list" class="mt"></div>
 
+      <label class="mt" style="display:block;max-width:18rem">
+        Optional donation (USD)
+        <input id="cart-donation" type="number" inputmode="decimal" min="0" max="999999.99"
+               step="0.01" placeholder="0.00" aria-describedby="cart-donation-help">
+      </label>
+      <p class="tiny" id="cart-donation-help">Leave blank to skip the donation.</p>
       <div class="fees-box" id="order-summary"></div>
 
       <!-- International card processing note (shown for non-US countries) -->
@@ -276,7 +282,7 @@
   <!-- Order page logic (rendering + shipping + checkout) -->
   <script src="/assets/js/supplies.js"></script>
   <script src="/assets/js/charity.js"></script>
-  <script src="/assets/js/order-page.js"></script>
+  <script src="/assets/js/order-page.js?v=cart-donation"></script>
 
   <!-- Page-specific wiring: phone formatting + international fee notice -->
   <script>

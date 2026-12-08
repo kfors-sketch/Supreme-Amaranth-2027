@@ -49,7 +49,7 @@ export async function handleCheckoutRoute(req, res, ctx = {}) {
 
           if (Array.isArray(body.lines) && body.lines.length) {
             const catalogs = await loadCheckoutCatalogs();
-            const lines = resolveCheckoutLines({ lines: body.lines, catalogs });
+            const lines = resolveCheckoutLines({ lines: body.lines, catalogs, donationCents: body.donationCents });
             const fees = {
               pct: Number(process.env.STRIPE_FEE_PERCENT || 2.9),
               flat: Number(process.env.STRIPE_FEE_FLAT || 0.30),
@@ -63,7 +63,9 @@ export async function handleCheckoutRoute(req, res, ctx = {}) {
 
               const unit_amount = isBundle
                 ? cents(l.bundleTotalCents)
-                : toCentsAuto(l.unitPrice || 0);
+                : l.itemId === "cart-donation"
+                  ? Math.round(l.unitPrice * 100)
+                  : toCentsAuto(l.unitPrice || 0);
               const quantity = isBundle ? 1 : Math.max(1, Number(l.qty || 1));
 
               // ✅ Love Gift / variable donation: include per-person amount in the item name
@@ -381,13 +383,10 @@ corsageNote:
 
             const pct = Number(fees.pct || 0);
 
-            const subtotalCents = lines.reduce((s, l) => {
-              const priceMode = String(l.priceMode || "").toLowerCase();
-              const isBundle =
-                priceMode === "bundle" && (l.bundleTotalCents ?? null) != null;
-              if (isBundle) return s + cents(l.bundleTotalCents || 0);
-              return s + toCentsAuto(l.unitPrice || 0) * Number(l.qty || 0);
-            }, 0);
+            const subtotalCents = line_items.reduce(
+              (sum, line) => sum + line.price_data.unit_amount * line.quantity,
+              0
+            );
 
             // Compute processing fee so that, after Stripe takes (pct% + flat), you net the base subtotal.
 // IMPORTANT: Stripe charges its % on the entire amount collected (including the fee line),
