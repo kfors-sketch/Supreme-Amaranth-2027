@@ -862,6 +862,15 @@ amtWrap.appendChild(amtLabel);
       card.appendChild(image);
     }
     if (addon.description) card.appendChild(desc);
+    if (addon.id === "ritualistic-excellence-competition") {
+      const applicationLink = document.createElement("a");
+      applicationLink.href = "/ritualistic-excellence.html";
+      applicationLink.className = "btn";
+      applicationLink.textContent = "Open Individual and Team Applications";
+      const applicationRow = document.createElement("p");
+      applicationRow.appendChild(applicationLink);
+      card.appendChild(applicationRow);
+    }
     if (chairCheckbox) {
       const priceLabel = document.createElement("p");
       priceLabel.textContent = "Free · One registration per attendee";
