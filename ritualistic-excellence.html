@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ritualistic Excellence Competition Applications</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <style>
+    .application-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.75rem; }
+    .application-fields label,.application-fields input { display:block; width:100%; }
+    .application-fields input { box-sizing:border-box; }
+    form[hidden] { display:none; }
+    fieldset { margin:1rem 0; padding:1rem; min-inline-size:0; }
+    .lecture-options label { display:block; margin:.75rem 0; }
+  </style>
+  <script src="/assets/js/ritualistic-excellence.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="container header-inner">
+    <a class="logo" href="/home.html"><img src="/assets/img/logo.svg" alt="Order of the Amaranth"></a>
+    <a href="/banquet.html#registration-and-more">Back to registration</a>
+  </div></header>
+  <main class="container">
+    <h1>Ritualistic Excellence Award Program</h1>
+    <p>Choose the application for an individual entrant or a team of four.</p>
+    <p id="application-mode" role="status">Checking application availability…</p>
+    <label>Application type <select id="application-type">
+      <option value="individual">Individual application</option>
+      <option value="team">Team application</option>
+    </select></label>
+    <form class="panel" data-kind="individual">
+      <h2>Individual application</h2>
+      <fieldset><legend>Entrant</legend><div class="application-fields">
+<label>Name<input name="0-name" type="text" maxlength="200" required></label>
+<label>Court name, number, and jurisdiction<input name="0-court" type="text" maxlength="200" required></label>
+<label>Address<input name="0-address" type="text" maxlength="200" required></label>
+<label>City<input name="0-city" type="text" maxlength="200" required></label>
+<label>State / province<input name="0-state" type="text" maxlength="200" required></label>
+<label>ZIP / postal code<input name="0-postal" type="text" maxlength="200" required></label>
+<label>Home phone<input name="0-homePhone" type="tel" maxlength="200"></label>
+<label>Cell phone<input name="0-cellPhone" type="tel" maxlength="200"></label>
+<label>Email<input name="0-email" type="email" maxlength="254" required></label>
+</div><p class="tiny">Enter at least one phone number.</p></fieldset>
+      <fieldset class="lecture-options"><legend>Choose one lecture</legend>
+        <label><input type="radio" name="lecture" value="charity" required> Charity’s Initiation Lecture, including floorwork and holding the banner (page 90)</label>
+        <label><input type="radio" name="lecture" value="royalMatron"> Royal Matron’s Initiation Lecture at the Altar (page 84) and final charge (page 105)</label>
+        <label><input type="radio" name="lecture" value="associatePatron"> Associate Patron’s Initiation Lecture (page 101)</label>
+      </fieldset>
+      <label><input name="confirmed" type="checkbox" required> Yes, I want to be Amaranth proud and participate in the Ritualistic Excellence Program.</label>
+      <p><button class="btn" type="submit" disabled>Submit Form</button></p>
+      <p role="status"></p>
+    </form>
+    <form class="panel" data-kind="team" hidden>
+      <h2>Team application</h2>
+      <p>A team of Honored Ladies is tested on all four initiation lectures of the Honored Ladies of the Square in order and consecutively, including correct handling of the banner and floorwork.</p>
+      <fieldset><legend>Team member 1</legend><div class="application-fields">
+<label>Name<input name="1-name" type="text" maxlength="200" required></label>
+<label>Court name, number, and jurisdiction<input name="1-court" type="text" maxlength="200" required></label>
+<label>Address<input name="1-address" type="text" maxlength="200" required></label>
+<label>City<input name="1-city" type="text" maxlength="200" required></label>
+<label>State / province<input name="1-state" type="text" maxlength="200" required></label>
+<label>ZIP / postal code<input name="1-postal" type="text" maxlength="200" required></label>
+<label>Home phone<input name="1-homePhone" type="tel" maxlength="200"></label>
+<label>Cell phone<input name="1-cellPhone" type="tel" maxlength="200"></label>
+<label>Email<input name="1-email" type="email" maxlength="254" required></label>
+</div><p class="tiny">Enter at least one phone number.</p></fieldset>
+<fieldset><legend>Team member 2</legend><div class="application-fields">
+<label>Name<input name="2-name" type="text" maxlength="200" required></label>
+<label>Court name, number, and jurisdiction<input name="2-court" type="text" maxlength="200" required></label>
+<label>Address<input name="2-address" type="text" maxlength="200" required></label>
+<label>City<input name="2-city" type="text" maxlength="200" required></label>
+<label>State / province<input name="2-state" type="text" maxlength="200" required></label>
+<label>ZIP / postal code<input name="2-postal" type="text" maxlength="200" required></label>
+<label>Home phone<input name="2-homePhone" type="tel" maxlength="200"></label>
+<label>Cell phone<input name="2-cellPhone" type="tel" maxlength="200"></label>
+<label>Email<input name="2-email" type="email" maxlength="254" required></label>
+</div><p class="tiny">Enter at least one phone number.</p></fieldset>
+<fieldset><legend>Team member 3</legend><div class="application-fields">
+<label>Name<input name="3-name" type="text" maxlength="200" required></label>
+<label>Court name, number, and jurisdiction<input name="3-court" type="text" maxlength="200" required></label>
+<label>Address<input name="3-address" type="text" maxlength="200" required></label>
+<label>City<input name="3-city" type="text" maxlength="200" required></label>
+<label>State / province<input name="3-state" type="text" maxlength="200" required></label>
+<label>ZIP / postal code<input name="3-postal" type="text" maxlength="200" required></label>
+<label>Home phone<input name="3-homePhone" type="tel" maxlength="200"></label>
+<label>Cell phone<input name="3-cellPhone" type="tel" maxlength="200"></label>
+<label>Email<input name="3-email" type="email" maxlength="254" required></label>
+</div><p class="tiny">Enter at least one phone number.</p></fieldset>
+<fieldset><legend>Team member 4</legend><div class="application-fields">
+<label>Name<input name="4-name" type="text" maxlength="200" required></label>
+<label>Court name, number, and jurisdiction<input name="4-court" type="text" maxlength="200" required></label>
+<label>Address<input name="4-address" type="text" maxlength="200" required></label>
+<label>City<input name="4-city" type="text" maxlength="200" required></label>
+<label>State / province<input name="4-state" type="text" maxlength="200" required></label>
+<label>ZIP / postal code<input name="4-postal" type="text" maxlength="200" required></label>
+<label>Home phone<input name="4-homePhone" type="tel" maxlength="200"></label>
+<label>Cell phone<input name="4-cellPhone" type="tel" maxlength="200"></label>
+<label>Email<input name="4-email" type="email" maxlength="254" required></label>
+</div><p class="tiny">Enter at least one phone number.</p></fieldset>
+      <label><input name="confirmed" type="checkbox" required> Yes, we want to be Amaranth proud and participate in the Ritualistic Excellence Program.</label>
+      <p><button class="btn" type="submit" disabled>Submit Form</button></p>
+      <p role="status"></p>
+    </form>
+  </main>
+</body>
+</html>
