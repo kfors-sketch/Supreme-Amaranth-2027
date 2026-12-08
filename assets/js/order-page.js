@@ -312,6 +312,13 @@ function tourDetailHtml(meta){
     return feeCents / 100;
   }
 
+  function readDonationCents() {
+    const input = document.getElementById("cart-donation");
+    if (!input) return 0;
+    if (!input.validity.valid) return null;
+    return Math.round(Number(input.value || 0) * 100);
+  }
+
   // ------- RENDER LOGIC -------
   function render() {
     const st = Cart.get();
@@ -730,7 +737,8 @@ if (!addr1) missing.push("Address line 1");
     const t = Cart.totals(); // { subtotal, shipping, fee, total, pct, flat }
     const subtotal = Number(t.subtotal || 0);  // banquets + addons + merch
     const shipping = Number(t.shipping || 0);  // product Shipping & Handling
-    const baseForFees = subtotal + shipping;   // what Stripe actually uses
+    const donation = (readDonationCents() || 0) / 100;
+    const baseForFees = subtotal + shipping + donation;
 
     // Compute processing fee so that, after Stripe takes (pct% + flat), you net the base.
 // This "gross-up" formula avoids you paying out-of-pocket due to percentage-on-total math.
@@ -757,12 +765,13 @@ const fee = feeCents / 100;
       purchaserCountry
     );
 
-    const total = Number(subtotal + shipping + fee + intlFee);
+    const total = Number(baseForFees + fee + intlFee);
 
     orderTotal.textContent = money(total);
     summaryBox.innerHTML = `
         <div><strong>Subtotal</strong>: ${money(subtotal)}</div>
         <div><strong>Shipping &amp; Handling</strong>: ${money(shipping)}</div>
+        ${donation > 0 ? `<div><strong>Donation</strong>: ${money(donation)}</div>` : ""}
         <div>Processing fee (card processing): ${money(fee)}</div>
 
         ${
@@ -774,7 +783,7 @@ const fee = feeCents / 100;
         <div style="font-size:1.1em"><strong>Total (charged at checkout)</strong>: ${money(total)}</div>
         <p class="tiny" style="margin:.25rem 0 0;">
           The processing fees above are calculated on your entire order
-          (banquets, Supreme Council add-ons, merchandise, and shipping &amp; handling)
+          (banquets, Supreme Council add-ons, merchandise, donations, and shipping &amp; handling)
           and will be shown as separate line items on the secure Stripe checkout page.
           For cards issued outside the United States, the international card processing fee
           (if shown above) is also added as a separate line at checkout.
@@ -990,8 +999,14 @@ const fee = feeCents / 100;
         }
       }
 
+      const donationCents = readDonationCents();
+      if (donationCents === null) {
+        throw new Error("Enter a valid donation amount in dollars and cents, or leave it blank.");
+      }
+
       const payload = {
         purchaser,
+        donationCents,
         courtInfo,
         ...buildPayloadFromCart(),
         cancel_url: location.href, // snake_case for server
@@ -1089,6 +1104,8 @@ const fee = feeCents / 100;
       render();
       updateCourtInfoUI();
     });
+
+    document.getElementById("cart-donation")?.addEventListener("input", render);
 
     // Wire checkout button
     const btn = document.getElementById("checkout");
