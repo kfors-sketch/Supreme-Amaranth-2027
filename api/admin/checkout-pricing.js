@@ -20,15 +20,21 @@ function findVariant(item, line) {
   const variants = Array.isArray(item?.variants) ? item.variants : [];
   if (!variants.length) return null;
   const meta = line?.meta || {};
-  const wanted = norm(
+  const requested = norm(
     meta.variantId || meta.variant_id || meta.variant || meta.choice ||
     line.variantId || line.bundleQty || ""
   );
+  const styled = item.id === "supreme-council-shirt" ? /^(men|women):(.+)$/.exec(requested) : null;
+  const wanted = styled ? styled[2] : requested;
   if (!wanted) return null;
-  return variants.find((v) =>
+  const variant = variants.find((v) =>
     [v?.id, v?.value, v?.label, v?.name, v?.qty, v?.quantity]
       .some((candidate) => norm(candidate) === wanted)
   ) || null;
+  if (!styled) return variant;
+  if (!variant) throw new Error(`unknown-shirt-size:${wanted}`);
+  const style = styled[1] === "women" ? "Women’s" : "Men’s";
+  return { ...variant, label: `${style} — ${variant.label || variant.name || variant.id || variant.value}` };
 }
 
 function configuredPrice(item, line, kind, variant) {
