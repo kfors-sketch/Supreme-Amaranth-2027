@@ -653,6 +653,7 @@ if (notes) {
     let qtyInput = null;
     let amountInput = null;
     let variantSelect = null;
+    let shirtStyle = null;
     let notesInput = null;
     let wearSelect = null;
     let transportControls = null;
@@ -703,7 +704,7 @@ amtWrap.appendChild(amtLabel);
     } else if (addon.type === "variantQty" && addon.variants.length) {
       const varWrap = document.createElement("label");
       const varLabel = document.createElement("span");
-      varLabel.textContent = "Option";
+      varLabel.textContent = addon.id === "supreme-council-shirt" ? "Size" : "Option";
       variantSelect = document.createElement("select");
 
       addon.variants.forEach((v) => {
@@ -837,8 +838,23 @@ amtWrap.appendChild(amtLabel);
     card.appendChild(title);
     if (addon.id === "supreme-council-shirt") {
       const image = document.createElement("img");
-      image.src = "/assets/img/supreme-council-2027-shirt.jpg";
-      image.alt = "White Supreme Council 2027 commemorative shirt";
+      const styleLabel = document.createElement("label");
+      styleLabel.textContent = "Shirt style ";
+      shirtStyle = document.createElement("select");
+      for (const [value, label] of [["men", "Men’s"], ["women", "Women’s"]]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        shirtStyle.appendChild(option);
+      }
+      styleLabel.appendChild(shirtStyle);
+      const updateShirtPhoto = () => {
+        image.src = `/assets/img/supreme-shirt-${shirtStyle.value}.jpg`;
+        image.alt = `${shirtStyle.selectedOptions[0].textContent} royal blue Supreme Council 2027 shirt`;
+      };
+      shirtStyle.addEventListener("change", updateShirtPhoto);
+      updateShirtPhoto();
+      card.appendChild(styleLabel);
       image.width = 355;
       image.height = 325;
       image.loading = "lazy";
@@ -921,7 +937,11 @@ amtWrap.appendChild(amtLabel);
           alert("Please choose an option.");
           return;
         }
-        variant = selected;
+        variant = shirtStyle ? {
+          ...selected,
+          id: `${shirtStyle.value}:${selected.id || selected.label}`,
+          label: `${shirtStyle.selectedOptions[0].textContent} — ${selected.label}`,
+        } : selected;
         qty = toNumber(qtyInput && qtyInput.value, 1);
         if (qty <= 0) {
           alert("Quantity must be at least 1.");
