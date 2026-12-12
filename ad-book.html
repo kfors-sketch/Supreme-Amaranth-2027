@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 Supreme Council Assembly Ad Book Form</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script src="/assets/js/ad-book.js" defer></script>
+  <style>
+    .ad-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
+    .ad-fields input, .ad-fields select { display:block; width:100%; box-sizing:border-box; padding:.55rem; }
+    #print-copy { display:none; }
+    @media print {
+      body { display:block; background:white; color:black; }
+      header, #ad-book-screen { display:none !important; }
+      #print-copy { display:block; max-width:none; margin:0; padding:0; }
+      #print-copy dl { display:grid; grid-template-columns:10rem minmax(0,1fr); gap:.5rem; }
+      #print-copy dt { font-weight:bold; }
+      #print-copy dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="container header-inner">
+    <a class="logo" href="/home.html"><img src="/assets/img/logo.svg" alt="Order of the Amaranth"></a>
+    <a href="/banquet.html#ad-book">Back to registration</a>
+  </div></header>
+  <main class="container mt-lg" id="ad-book-screen">
+    <h1>2027 Supreme Council Assembly Ad Book</h1>
+    <section class="panel" aria-labelledby="ad-instructions">
+      <h2 id="ad-instructions">How to send your ad</h2>
+      <p>Print or save your completed form, then mail it with a check payable to Sue Cornell by <strong>May 15, 2027</strong>.</p>
+      <address>HL Sue Cornell<br>34 Saltwind Loop<br>Murrells Inlet, SC 29576</address>
+      <p>When your artwork is ready, open the <a href="mailto:suecornell3@gmail.com?subject=2027%20Supreme%20Council%20Ad%20Book%20Artwork">email draft to suecornell3@gmail.com</a> and attach your PDF, DOC, or JPG. You can come back to this link later.</p>
+      <p><a href="/assets/ad-book-flyer-2027.pdf">Download the original Ad Book flyer (PDF)</a></p>
+    </section>
+    <form class="panel" id="ad-book-form" aria-labelledby="ad-form-heading">
+      <h2 id="ad-form-heading">Ad Book form</h2>
+      <div class="ad-fields">
+        <label>Ad size
+          <select name="adSize" required>
+            <option value="">Choose an ad</option>
+            <option>Full-page ad (4.5 × 7.5 in.) — $95</option>
+            <option>Half-page ad (4.5 × 3.75 in.) — $50</option>
+            <option>Quarter-page ad (2.25 × 3.75 in.) — $25</option>
+            <option>Business card — $20</option>
+            <option>Well-Wishers ad (up to two lines) — $3</option>
+          </select>
+        </label>
+        <label>Name<input name="customerName" autocomplete="name" maxlength="120" required></label>
+        <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+        <label>Mailing address<input name="address" maxlength="240" required></label>
+        <label>Court and jurisdiction<input name="court" maxlength="180" required></label>
+        <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Best time to contact<input name="contactTime" maxlength="120"></label>
+        <label>Total paid ($)<input name="totalPaid" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      </div>
+      <p><button class="btn" type="submit" disabled>Print or save completed form</button></p>
+      <p id="ad-book-status" role="status"></p>
+      <p><a href="/banquet.html#ad-book">Finish and return to registration</a></p>
+      <noscript><p>Download the original flyer above to complete the form by hand.</p></noscript>
+    </form>
+  </main>
+  <section class="container" id="print-copy" aria-label="Completed Ad Book form">
+    <h1>2027 Supreme Council Assembly Ad Book</h1>
+    <p>Mail this form and your check payable to Sue Cornell by May 15, 2027.</p>
+    <p>HL Sue Cornell · 34 Saltwind Loop · Murrells Inlet, SC 29576</p>
+    <dl>
+      <dt>Ad size</dt><dd data-field="adSize"></dd>
+      <dt>Name</dt><dd data-field="customerName"></dd>
+      <dt>Phone</dt><dd data-field="phone"></dd>
+      <dt>Mailing address</dt><dd data-field="address"></dd>
+      <dt>Court and jurisdiction</dt><dd data-field="court"></dd>
+      <dt>Email</dt><dd data-field="email"></dd>
+      <dt>Best time to contact</dt><dd data-field="contactTime"></dd>
+      <dt>Total paid</dt><dd data-field="totalPaid"></dd>
+    </dl>
+    <p>Email artwork as a PDF, DOC, or JPG to suecornell3@gmail.com.</p>
+  </section>
+</body>
+</html>
