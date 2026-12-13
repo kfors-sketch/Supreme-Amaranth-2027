@@ -117,9 +117,11 @@
     </section>
     <section class="card addon mt-lg" id="ad-book">
       <h2>2027 Supreme Council Assembly Ad Book</h2>
-      <p>Place an ad in the 2027 Ad Book. Mail the completed form and check by May 15, 2027.</p>
+      <p>Place an ad in the 2027 Ad Book.</p>
+      <p>Mail the completed form and check by <strong>May 15, 2027</strong>.</p>
       <p><a class="btn" href="/ad-book.html">Open the Ad Book form</a></p>
-      <p>When your artwork is ready, <a href="mailto:suecornell3@gmail.com?subject=2027%20Supreme%20Council%20Ad%20Book%20Artwork">email it to Sue Cornell</a> and attach your PDF, DOC, or JPG.</p>
+      <p>When your artwork is ready, <a href="mailto:suecornell3@gmail.com?subject=2027%20Supreme%20Council%20Ad%20Book%20Artwork">email it to Sue Cornell</a>.</p>
+      <p>Attach your artwork as a PDF, DOC, or JPG.</p>
     </section>
   </main>
 
@@ -601,6 +603,7 @@ if (!address1) missing.push('Address line 1');
     .att-card{display:flex;gap:8px;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.78);border:1px solid rgba(0,0,0,0.06);border-radius:10px;padding:8px;margin:6px 0}
     .banquet-card{background:rgba(255,255,255,0.40);border:1px solid rgba(229,231,235,0.45);border-radius:10px;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,0.06);backdrop-filter:saturate(120%) blur(2px);-webkit-backdrop-filter:saturate(120%) blur(2px)}
     .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #addonsGrid .shirt-and-ad-book{grid-column:1 / -1}
     .addon .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
     .addon label{display:flex;flex-direction:column;gap:6px}
     .addon input,.addon select{padding:.55rem .7rem;border:1px solid #d1d5db;border-radius:.5rem;background:rgba(255,255,255,0.9)}
@@ -681,7 +684,7 @@ const out = _add(copy);
     }
   });
   </script>
-  <script src="assets/js/supreme-addons.js?v=ritualistic-application-link-v1"></script>
+  <script src="assets/js/supreme-addons.js?v=ad-book-next-to-shirt-v1"></script>
 
   <!-- Hide Product Catalog link if no visible items -->
   <script>

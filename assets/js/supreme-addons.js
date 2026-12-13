@@ -1047,8 +1047,18 @@ amtWrap.appendChild(amtLabel);
     }
 
     grid.innerHTML = "";
+    const adBook = addonGroup === "general" ? document.getElementById("ad-book") : null;
     addons.forEach((addon) => {
-      grid.appendChild(buildCard(addon));
+      const card = buildCard(addon);
+      if (adBook && addon.id === "supreme-council-shirt") {
+        const pair = document.createElement("div");
+        pair.className = "grid-2 shirt-and-ad-book";
+        adBook.classList.remove("mt-lg");
+        pair.append(card, adBook);
+        grid.appendChild(pair);
+        return;
+      }
+      grid.appendChild(card);
     });
 
     // Keep attendee dropdowns in sync when cart changes
