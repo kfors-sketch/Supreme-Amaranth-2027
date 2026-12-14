@@ -118,10 +118,23 @@
     <section class="card addon mt-lg" id="ad-book">
       <h2>2027 Supreme Council Assembly Ad Book</h2>
       <p>Place an ad in the 2027 Ad Book.</p>
-      <p>Mail the completed form and check by <strong>May 15, 2027</strong>.</p>
-      <p><a class="btn" href="/ad-book.html">Open the Ad Book form</a></p>
+      <p>Ad Book deadline: <strong>May 15, 2027</strong>.</p>
+      <h3>Pay online</h3>
+      <form id="ad-book-payment" class="row">
+        <label>Ad type
+          <select name="ad" required>
+            <option value="">Choose an ad</option>
+          </select>
+        </label>
+        <button class="btn" type="submit" disabled>Add ad to cart</button>
+      </form>
+      <p id="ad-book-payment-status" role="status"></p>
+      <p id="ad-book-cart-link" hidden><a href="/order.html">Go to cart to pay</a></p>
+      <h3>Pay by mailed check</h3>
+      <p><a href="/ad-book.html">Open the Ad Book form</a> for check payment and mailing instructions.</p>
+      <h3>Send your artwork</h3>
       <p>When your artwork is ready, <a href="mailto:suecornell3@gmail.com?subject=2027%20Supreme%20Council%20Ad%20Book%20Artwork">email it to Sue Cornell</a>.</p>
-      <p>Attach your artwork as a PDF, DOC, or JPG.</p>
+      <p>Attach your PDF, DOC, or JPG and include your name and court. If you paid online, include the order number from your receipt.</p>
     </section>
   </main>
 
@@ -685,6 +698,7 @@ const out = _add(copy);
   });
   </script>
   <script src="assets/js/supreme-addons.js?v=ad-book-next-to-shirt-v1"></script>
+  <script type="module" src="/assets/js/ad-book-payment.js"></script>
 
   <!-- Hide Product Catalog link if no visible items -->
   <script>
