@@ -1,3 +1,5 @@
+import { AD_BOOK_DEADLINE, AD_BOOK_OPTIONS, adBookItemName } from "../../assets/js/ad-book-options.js";
+
 const money = (value) => Math.round(Number(value || 0) * 100) / 100;
 const norm = (value) => String(value || "").trim().toLowerCase();
 
@@ -96,6 +98,23 @@ export function resolveCheckoutLines({ lines, catalogs, donationCents = 0, nowMs
     const kindRaw = norm(original.itemType || original?.meta?.category);
     if (kindRaw === "shipping" || norm(original.itemId) === "shipping") continue;
     const kind = kindRaw === "transportation" ? "addon" : kindRaw;
+    const adBookOption = AD_BOOK_OPTIONS.find((option) => option.id === original.itemId);
+    if (adBookOption) {
+      if (kindRaw !== "addon" || nowMs >= Date.parse(AD_BOOK_DEADLINE)) {
+        throw new Error(`item-unavailable:${adBookOption.id}`);
+      }
+      const qty = validateQuantity(adBookOption, { qty: original.qty }, kind);
+      output.push({
+        itemId: adBookOption.id,
+        itemType: "addon",
+        itemName: adBookItemName(adBookOption),
+        qty,
+        unitPrice: adBookOption.price,
+        meta: {},
+      });
+      continue;
+    }
+
     const list = catalogs[kind] || catalogs.catalog || [];
     const item = list.find((candidate) => String(candidate?.id || "") === String(original.itemId || ""));
     if (!item) throw new Error(`unknown-item:${original.itemId || ""}`);
