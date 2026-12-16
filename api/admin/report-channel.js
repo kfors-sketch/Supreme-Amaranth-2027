@@ -1,6 +1,7 @@
 // /api/admin/report-channel.js
 
 import { kv } from "@vercel/kv";
+import { getEffectiveOrderChannel } from "./stripe-mode.js";
 
 // Standalone KV helpers (do NOT import core.js here; keep this file isolated)
 async function kvGetSafe(key) {
@@ -28,7 +29,7 @@ export const REPORTING_PREFS_KEY = "admin:reporting:prefs";
 
 /**
  * channel: which order channel to pull from when building chair reports + receipt zips
- *   - "auto" (default): resolve to "live" in production, otherwise "test"
+ *   - "auto" (default): use the effective checkout order channel
  *   - "test"
  *   - "live_test"
  *   - "live"
@@ -90,4 +91,10 @@ export function shouldSendReceiptZip({ prefs, kind }) {
   if (kind === "weekly") return !!p.weekly;
   if (kind === "monthly") return !!p.monthly;
   return false;
+}
+
+export async function getEffectiveReportMode() {
+  const prefs = await getReportingPrefs();
+  const mode = prefs.channel === "auto" ? await getEffectiveOrderChannel() : prefs.channel;
+  return { prefs, mode };
 }

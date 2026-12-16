@@ -8,16 +8,7 @@ import {
   emailFinalReceiptsZip,
 } from "./core.js";
 
-import { getReportingPrefs, setReportingPrefs, resolveChannel } from "./report-channel.js";
-
-async function getEffectiveReportMode() {
-  const prefs = await getReportingPrefs();
-  const isProduction =
-    String(process.env.VERCEL_ENV || "").toLowerCase() === "production" ||
-    String(process.env.NODE_ENV || "").toLowerCase() === "production";
-  const mode = resolveChannel({ requested: prefs.channel, isProduction });
-  return { prefs, mode };
-}
+import { getReportingPrefs, setReportingPrefs, getEffectiveReportMode } from "./report-channel.js";
 
 export async function handleReceiptsZipRoute(req, res, ctx = {}) {
   const { url, type, action, body = {}, requestId, requireAdminAuth, errResponse } = ctx;

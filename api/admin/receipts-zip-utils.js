@@ -59,7 +59,7 @@ function monthlyReceiptsZipSentKey(mode, month) {
   return `receiptszip:monthly:${m}:${mm}`;
 }
 
-async function emailWeeklyReceiptsZip({ mode = "test" } = {}) {
+async function emailWeeklyReceiptsZip({ mode = "test", scheduled = false } = {}) {
   if (!resend) return { ok: false, error: "resend-not-configured" };
   if (!EMAIL_RECEIPTS) return { ok: false, error: "EMAIL_RECEIPTS-not-configured" };
 
@@ -74,7 +74,7 @@ async function emailWeeklyReceiptsZip({ mode = "test" } = {}) {
 
   // ✅ LIVE/LIVE_TEST: only send once per month (even if cron runs daily)
   // TEST: allowed to send repeatedly (useful while testing)
-  const enforceMonthlyOnce = wantMode === "live" || wantMode === "live_test";
+  const enforceMonthlyOnce = scheduled || wantMode === "live" || wantMode === "live_test";
   const sentKey = weeklyReceiptsZipSentKey(wantMode, weekKey);
 
   if (enforceMonthlyOnce) {
@@ -154,7 +154,7 @@ const from = RESEND_FROM;
 
 
 
-async function emailMonthlyReceiptsZip({ mode = "test" } = {}) {
+async function emailMonthlyReceiptsZip({ mode = "test", scheduled = false } = {}) {
   if (!resend) return { ok: false, error: "resend-not-configured" };
   if (!EMAIL_RECEIPTS) return { ok: false, error: "EMAIL_RECEIPTS-not-configured" };
 
@@ -164,7 +164,7 @@ async function emailMonthlyReceiptsZip({ mode = "test" } = {}) {
 
   // ✅ LIVE/LIVE_TEST: only send once per month (even if cron runs daily)
   // TEST: allowed to send repeatedly (useful while testing)
-  const enforceMonthlyOnce = wantMode === "live" || wantMode === "live_test";
+  const enforceMonthlyOnce = scheduled || wantMode === "live" || wantMode === "live_test";
   const sentKey = monthlyReceiptsZipSentKey(wantMode, nowMonth);
 
   if (enforceMonthlyOnce) {
