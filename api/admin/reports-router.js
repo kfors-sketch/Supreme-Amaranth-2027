@@ -21,7 +21,7 @@ import {
 import {
   getReportingPrefs,
   setReportingPrefs,
-  resolveChannel,
+  getEffectiveReportMode,
   shouldSendReceiptZip,
 } from "./report-channel.js";
 
@@ -33,15 +33,6 @@ function coerceBool(v) {
   const s = String(v ?? "").trim().toLowerCase();
   if (!s) return false;
   return s === "true" || s === "1" || s === "yes" || s === "on";
-}
-
-async function getEffectiveReportMode() {
-  const prefs = await getReportingPrefs();
-  const isProduction =
-    String(process.env.VERCEL_ENV || "").toLowerCase() === "production" ||
-    String(process.env.NODE_ENV || "").toLowerCase() === "production";
-  const mode = resolveChannel({ requested: prefs.channel, isProduction });
-  return { prefs, mode };
 }
 
 export async function handleReportsRoute(req, res, ctx = {}) {
@@ -264,10 +255,14 @@ export async function handleReportsRoute(req, res, ctx = {}) {
       return sendItemReportEmailInternal({ ...opts, scheduledAt, mode: reportMode });
     };
 
-    const { sent, skipped, errors, itemsLog } = await runScheduledChairReports({
-      now: baseNow,
-      sendItemReportEmailInternal: wrappedSendItemReport,
-    });
+    const { effective } = await getEffectiveSettings();
+    const { sent, skipped, errors, itemsLog } = reportMode === "live"
+      ? await runScheduledChairReports({
+          now: baseNow,
+          reportWeekday: effective.REPORT_WEEKDAY,
+          sendItemReportEmailInternal: wrappedSendItemReport,
+        })
+      : { sent: 0, skipped: 0, errors: 0, itemsLog: [] };
 
     let receiptsZip = {
       monthly: { ok: false, skipped: true },
@@ -277,10 +272,10 @@ export async function handleReportsRoute(req, res, ctx = {}) {
     if (!disableReceiptsZip) {
       try {
         if (shouldSendReceiptZip({ prefs: reportingPrefs, kind: "weekly" })) {
-          receiptsZip.weekly = await emailWeeklyReceiptsZip({ mode: reportMode });
+          receiptsZip.weekly = await emailWeeklyReceiptsZip({ mode: reportMode, scheduled: true });
         }
         if (shouldSendReceiptZip({ prefs: reportingPrefs, kind: "monthly" })) {
-          receiptsZip.monthly = await emailMonthlyReceiptsZip({ mode: reportMode });
+          receiptsZip.monthly = await emailMonthlyReceiptsZip({ mode: reportMode, scheduled: true });
         }
       } catch (e) {
         console.error("receipts_zip_auto_failed", e?.message || e);
@@ -293,7 +288,9 @@ export async function handleReportsRoute(req, res, ctx = {}) {
       sent,
       skipped,
       errors,
-      scope: "current-month",
+      scope: "window",
+      reportMode,
+      chairReportsPaused: reportMode !== "live",
       receiptsZip,
       itemsLog,
     });

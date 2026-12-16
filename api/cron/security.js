@@ -13,11 +13,6 @@ export function authorizeCronRequest(req, secret) {
   return safeEqual(supplied, `Bearer ${configured}`);
 }
 
-function periodFor(kind, now) {
-  const iso = now.toISOString();
-  return kind === "monthly" ? iso.slice(0, 7) : iso.slice(0, 10);
-}
-
 export async function runScheduledReport({
   kind, action, req, res, kv, fetchImpl = fetch, env = process.env, now = new Date(),
 }) {
@@ -33,7 +28,7 @@ export async function runScheduledReport({
   const routerToken = String(env.REPORT_TOKEN || "").trim();
   if (!routerToken) return res.status(500).json({ ok: false, error: "router-auth-missing" });
 
-  const period = periodFor(kind, now);
+  const period = now.toISOString().slice(0, 10);
   const prefix = `cron:${kind}:${period}`;
   if (await kv.get(`${prefix}:complete`)) {
     return res.status(200).json({ ok: true, period, skipped: "already-complete" });

@@ -2,7 +2,7 @@
 import { kv } from "@vercel/kv";
 
 // FORCE RERUN FLAG (allows multiple test runs per day)
-const FORCE_RERUN = process.env.REPORTS_FORCE_RERUN === "0";
+const FORCE_RERUN = process.env.REPORTS_FORCE_RERUN === "1";
 /**
  * Goals of this edit:
  * 1) Align frequency naming with the rest of the codebase:
@@ -83,13 +83,6 @@ function startOfUTCMonth(year, monthIndex) {
 
 function startOfCurrentMonthUTC(now) {
   return startOfUTCMonth(now.getUTCFullYear(), now.getUTCMonth());
-}
-
-function startOfNextMonthUTC(now) {
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth();
-  if (m === 11) return startOfUTCMonth(y + 1, 0);
-  return startOfUTCMonth(y, m + 1);
 }
 
 function startOfPreviousMonthUTC(now) {
@@ -186,11 +179,15 @@ function computeDailyWindow(now, lastWindowEndMs, lastSentIso) {
   return { skip: false, startMs, endMs, label: "Daily (yesterday)" };
 }
 
-function computeWeeklyWindow(now, lastWindowEndMs) {
+function computeWeeklyWindow(now, lastWindowEndMs, reportWeekday = 1) {
   const thisWeekStart = startOfISOWeekUTC(now);
-  const prevWeekStart = addDays(thisWeekStart, -7);
+  const configuredDay = Number(reportWeekday);
+  const sendDay = Number.isInteger(configuredDay) && configuredDay >= 1 && configuredDay <= 7
+    ? configuredDay : 1;
+  const today = now.getUTCDay() || 7;
+  if (today < sendDay) return { skip: true, reason: "Not due yet" };
 
-  const startMs = lastWindowEndMs != null ? lastWindowEndMs : prevWeekStart;
+  const startMs = lastWindowEndMs ?? addDays(thisWeekStart, -7);
   const endMs = thisWeekStart;
 
   if (endMs <= startMs) return { skip: true, reason: "Not due yet" };
@@ -203,61 +200,21 @@ function computeWeeklyWindow(now, lastWindowEndMs) {
   };
 }
 
-/**
- * Biweekly (your existing behavior):
- * - Window 1: 1st -> 15th (exclusive midpoint at day 16 00:00Z, i.e. start + 15 days)
- * - Window 2: 15th -> next month start
- *
- * This is intentionally calendar-based (not “every 14 days”), matching your prior file.
- */
+// Twice per month, after the 15th and after month-end.
 function computeBiweeklyWindow(now, lastWindowEndMs) {
-  const nowMs = now.getTime();
   const monthStart = startOfCurrentMonthUTC(now);
-  const midPoint = addDays(monthStart, 15); // 1st 00:00Z + 15 days => 16th 00:00Z
-  const nextMonthStart = startOfNextMonthUTC(now);
-
-  // First time ever: only send after we’ve reached the midpoint (so we can deliver 1st–15th).
-  if (lastWindowEndMs == null) {
-    if (nowMs < midPoint) return { skip: true, reason: "Not due yet" };
-    return {
-      skip: false,
-      startMs: monthStart,
-      endMs: midPoint,
-      label: "Biweekly (1st–15th)",
-    };
-  }
-
-  const lastEnd = lastWindowEndMs;
-
-  // Catch-up to midpoint
-  if (lastEnd < midPoint) {
-    if (nowMs < midPoint) return { skip: true, reason: "Not due yet" };
-    const startMs = lastEnd;
-    const endMs = midPoint;
-    if (endMs <= startMs) return { skip: true, reason: "Not due yet" };
-    return {
-      skip: false,
-      startMs,
-      endMs,
-      label: "Biweekly (1st–15th, catch-up)",
-    };
-  }
-
-  // Second half: only send after month ends (so we can deliver 16th–end)
-  if (lastEnd < nextMonthStart) {
-    if (nowMs < nextMonthStart) return { skip: true, reason: "Not due yet" };
-    const startMs = lastEnd;
-    const endMs = nextMonthStart;
-    if (endMs <= startMs) return { skip: true, reason: "Not due yet" };
-    return {
-      skip: false,
-      startMs,
-      endMs,
-      label: "Biweekly (16th–end)",
-    };
-  }
-
-  return { skip: true, reason: "Not due yet" };
+  const midpoint = addDays(monthStart, 15);
+  const afterMidpoint = now.getTime() >= midpoint;
+  const endMs = afterMidpoint ? midpoint : monthStart;
+  const startMs = lastWindowEndMs ??
+    (afterMidpoint ? monthStart : addDays(startOfPreviousMonthUTC(now), 15));
+  if (endMs <= startMs) return { skip: true, reason: "Not due yet" };
+  return {
+    skip: false,
+    startMs,
+    endMs,
+    label: afterMidpoint ? "Biweekly (1st–15th)" : "Biweekly (16th–end)",
+  };
 }
 
 function computeMonthlyWindow(now, lastWindowEndMs) {
@@ -281,7 +238,7 @@ function computeMonthlyWindow(now, lastWindowEndMs) {
 }
 
 // ---- Main scheduler ----
-export async function runScheduledChairReports({ now = new Date(), sendItemReportEmailInternal }) {
+export async function runScheduledChairReports({ now = new Date(), reportWeekday = 1, sendItemReportEmailInternal }) {
   if (typeof sendItemReportEmailInternal !== "function") {
     throw new Error("runScheduledChairReports: sendItemReportEmailInternal is required");
   }
@@ -292,6 +249,7 @@ export async function runScheduledChairReports({ now = new Date(), sendItemRepor
   const banquets = (await kvGetSafe("banquets", [])) || [];
   const addons = (await kvGetSafe("addons", [])) || [];
   const products = (await kvGetSafe("products", [])) || [];
+  const tours = (await kvGetSafe("tours", [])) || [];
 
   const queue = [];
   const seenIds = new Set();
@@ -326,6 +284,7 @@ export async function runScheduledChairReports({ now = new Date(), sendItemRepor
   for (const b of banquets) pushItem("banquet", b);
   for (const a of addons) pushItem("addon", a);
   for (const p of products) pushItem("catalog", p);
+  for (const t of tours) pushItem("tour", t);
 
   let sent = 0;
   let errors = 0;
@@ -357,8 +316,8 @@ export async function runScheduledChairReports({ now = new Date(), sendItemRepor
     try {
       const cfg = await kvHgetallSafe(`itemcfg:${id}`);
 
-      const publishStartMs = cfg?.publishStart ? Date.parse(cfg.publishStart) : NaN;
-      const publishEndMs = cfg?.publishEnd ? Date.parse(cfg.publishEnd) : NaN;
+      const publishStartMs = Date.parse(cfg?.publishStart || item.fromList?.publishStart || "");
+      const publishEndMs = Date.parse(cfg?.publishEnd || item.fromList?.publishEnd || "");
 
       const label = cfg?.name || item.label || id;
       const kind = String(cfg?.kind || "").toLowerCase() || item.kind;
@@ -420,7 +379,7 @@ export async function runScheduledChairReports({ now = new Date(), sendItemRepor
             result = computeDailyWindow(now, _lastWindowEndMs, _lastSentIso);
             break;
           case "weekly":
-            result = computeWeeklyWindow(now, _lastWindowEndMs);
+            result = computeWeeklyWindow(now, _lastWindowEndMs, reportWeekday);
             break;
           case "biweekly":
             result = computeBiweeklyWindow(now, _lastWindowEndMs);
