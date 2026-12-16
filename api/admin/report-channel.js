@@ -54,7 +54,7 @@ export async function getReportingPrefs() {
   const raw = (await kvGetSafe(REPORTING_PREFS_KEY)) || {};
   const channel = normalizeChannel(raw.channel);
   const receiptZip = normalizeZipPrefs(raw.receiptZip);
-  return { channel, receiptZip };
+  return { channel, receiptZip, chairFallbackEmail: String(raw.chairFallbackEmail || "").trim() };
 }
 
 export async function setReportingPrefs(next) {
@@ -64,8 +64,9 @@ export async function setReportingPrefs(next) {
     ...(next || {}),
     channel: normalizeChannel(next?.channel ?? current.channel),
     receiptZip: normalizeZipPrefs(next?.receiptZip ?? current.receiptZip),
+    chairFallbackEmail: next?.chairFallbackEmail ?? current.chairFallbackEmail,
   };
-  await kvSetSafe(REPORTING_PREFS_KEY, merged);
+  if (!(await kvSetSafe(REPORTING_PREFS_KEY, merged))) throw new Error("reporting-prefs-save-failed");
   return merged;
 }
 

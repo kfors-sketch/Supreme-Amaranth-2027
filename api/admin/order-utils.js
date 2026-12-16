@@ -319,6 +319,7 @@ export function flattenOrderToRows(o) {
       id: o.id,
       date: new Date(o.created || Date.now()).toISOString(),
       purchaser: o.purchaser?.name || o.customer_email || "",
+      purchaser_email: o.purchaser?.email || o.customer_email || "",
       attendee: li.meta?.attendeeName || "",
       attendee_title: li.meta?.attendeeTitle || "",
       attendee_email: li.meta?.attendeeEmail || "",
@@ -395,6 +396,10 @@ export function collectAttendeesFromOrders(
 
       const base = {
         date: r.date,
+        order_id: r.id,
+        purchaser: r.purchaser,
+        purchaser_email: r.purchaser_email,
+        gross: r.gross,
         attendee: r.attendee,
         attendee_title: r.attendee_title,
         attendee_phone: r.attendee_phone,

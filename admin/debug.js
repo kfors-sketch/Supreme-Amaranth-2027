@@ -1,3 +1,4 @@
+import { chairReportKind } from "../api/admin/chair-report-items.js";
 // admin/debug.js
 //
 // Server-side debug helpers used by /api/router:
@@ -38,6 +39,7 @@ import {
   REPORTS_LOG_TO,
   getStripe,
   flattenOrderToRows,
+  getChairEmailsForItemId,
   filterRowsByWindow,
 } from "../api/admin/core.js";
 
@@ -541,7 +543,7 @@ export async function handleChairPreview({ id, scope = "full" }) {
     };
   }
 
-  const chairEmails = Array.isArray(cfg.chairEmails) ? cfg.chairEmails : [];
+  const chairEmails = await getChairEmailsForItemId(itemId);
 
   const orderIds = await kvSmembersSafe("orders:index");
   const allRows = [];
@@ -584,7 +586,7 @@ export async function handleChairPreview({ id, scope = "full" }) {
   return {
     ok: true,
     id: itemId,
-    kind: cfg.kind || "",
+    kind: chairReportKind(itemId, cfg.kind),
     scope,
     scopeInfo,
     chairEmails,
