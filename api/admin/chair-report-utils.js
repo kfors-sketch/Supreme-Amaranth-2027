@@ -1,3 +1,5 @@
+import { adBookReportItems, chairReportKind } from "./chair-report-items.js";
+import { getReportingPrefs } from "./report-channel.js";
 // /api/admin/chair-report-utils.js
 import { kvGetSafe, kvHgetallSafe, kvSetSafe, kvSmembersSafe } from "./kv-utils.js";
 import { resend, RESEND_FROM, REPLY_TO, sendWithRetry, recordMailLog, nextReportScheduledAtIso } from "./mail-utils.js";
@@ -23,56 +25,25 @@ function formatEasternDateTime(value) {
 
 // ----- Chair email resolution -----
 export async function getChairEmailsForItemId(id) {
-  const safeSplit = (val) =>
-    String(val || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-  try {
-    const banquets = await kvGetSafe("banquets", []);
-    if (Array.isArray(banquets)) {
-      const b = banquets.find((x) => String(x?.id || "") === String(id));
-      if (b) {
-        const arr = Array.isArray(b.chairEmails)
-          ? b.chairEmails
-          : safeSplit(b.chairEmails || b?.chair?.email || "");
-        if (arr.length) return arr;
-      }
-    }
-  } catch {}
-
-  try {
-    const addons = await kvGetSafe("addons", []);
-    if (Array.isArray(addons)) {
-      const a = addons.find((x) => String(x?.id || "") === String(id));
-      if (a) {
-        const arr = Array.isArray(a.chairEmails)
-          ? a.chairEmails
-          : safeSplit(a.chairEmails || a?.chair?.email || "");
-        if (arr.length) return arr;
-      }
-    }
-  } catch {}
-
-  try {
-    const tours = await kvGetSafe("tours", []);
-    if (Array.isArray(tours)) {
-      const t = tours.find((x) => String(x?.id || "") === String(id));
-      if (t) {
-        const arr = Array.isArray(t.chairEmails)
-          ? t.chairEmails
-          : safeSplit(t.chairEmails || t?.chair?.email || "");
-        if (arr.length) return arr;
-      }
-    }
-  } catch {}
+  const addresses = (value) => (Array.isArray(value) ? value : String(value || "").split(","))
+    .map((email) => String(email).trim()).filter(Boolean);
+  const lists = await Promise.all(["banquets", "addons", "tours", "products"].map(
+    (key) => kvGetSafe(key, [])
+  ));
+  for (const list of lists) {
+    const item = Array.isArray(list) && list.find((entry) => String(entry?.id || "") === String(id));
+    if (!item) continue;
+    const emails = addresses(item.chairEmails);
+    if (emails.length) return emails;
+    const chair = addresses(item.chair?.email);
+    if (chair.length) return chair;
+  }
 
   const cfg = await kvHgetallSafe(`itemcfg:${id}`);
-  const legacyArr = Array.isArray(cfg?.chairEmails)
-    ? cfg.chairEmails
-    : safeSplit(cfg?.chairEmails || "");
-  return legacyArr;
+  const emails = addresses(cfg?.chairEmails);
+  if (emails.length) return emails;
+  const { chairFallbackEmail } = await getReportingPrefs();
+  return addresses(chairFallbackEmail);
 }
 
 // Order persistence/refund/flatten helpers moved to ./order-utils.js
@@ -183,11 +154,13 @@ export async function sendItemReportEmailInternal({
   toOverride,
   subjectPrefix,
   previewOnly,
+  includeAttachmentPreview = false,
 } = {}) {
-  if (!resend) return { ok: false, error: "resend-not-configured" };
+  if (!previewOnly && !resend) return { ok: false, error: "resend-not-configured" };
+  kind = chairReportKind(id, kind);
   if (!kind || !id) return { ok: false, error: "missing-kind-or-id" };
 
-  if (!RESEND_FROM) throw new Error("RESEND_FROM missing");
+  if (!previewOnly && !RESEND_FROM) throw new Error("RESEND_FROM missing");
 const from = RESEND_FROM;
 
   // we still accept it, but we won't pass scheduled_at when attachments are present
@@ -248,6 +221,7 @@ const from = RESEND_FROM;
   const includeAddressForThisItem = base === "pre-reg" || base === "directory" || base === "proceedings";
   const isLoveGiftBase = /(^|[-_])(love|gift|lovegift|love-gift)s?($|[-_])/.test(base);
   const isCorsageBase = /(corsage|boutonniere)/.test(base);
+  const isAdBook = adBookReportItems.some((item) => item.id === id);
   const isBanquetKind = String(kind || "").toLowerCase() === "banquet";
   const isTransportationKind = String(kind || "").toLowerCase() === "transportation";
   const isTourKind = String(kind || "").toLowerCase() === "tour" || String(kind || "").toLowerCase() === "tours";
@@ -292,6 +266,14 @@ const from = RESEND_FROM;
     qty: "Qty",
     notes: "Notes",
   };
+
+  if (isAdBook) {
+    EMAIL_COLUMNS = ["#", "date", "order_id", "purchaser", "purchaser_email", "item", "qty", "gross"];
+    EMAIL_HEADER_LABELS = {
+      ...EMAIL_HEADER_LABELS, order_id: "Order Number", purchaser: "Buyer",
+      purchaser_email: "Buyer Email", gross: "Ad Total",
+    };
+  }
 
   if (isTransportationKind) {
     EMAIL_COLUMNS = [
@@ -564,6 +546,14 @@ const from = RESEND_FROM;
           ? { item: bm.item, meal_type: bm.meal_type }
           : { item: r.item };
 
+    if (isAdBook) {
+      return {
+        "#": counter++, date: baseRow.date, order_id: r.order_id,
+        purchaser: r.purchaser, purchaser_email: r.purchaser_email,
+        item: r.item, qty: r.qty, gross: r.gross,
+      };
+    }
+
     if (includeAddressForThisItem) {
       return {
         ...baseRow,
@@ -832,9 +822,9 @@ const today = new Date();
   const adminBccBase = safeSplit(
     effective.REPORTS_BCC || process.env.REPORTS_BCC || ""
   );
-  const bccList = adminBccBase.filter((addr) => !toList.includes(addr));
+  const bccList = toOverride?.length ? [] : adminBccBase.filter((addr) => !toList.includes(addr));
 
-  if (!toList.length && !bccList.length) return { ok: false, error: "no-recipient" };
+  if (!previewOnly && !toList.length && !bccList.length) return { ok: false, error: "no-recipient" };
 
   // ---------------------------------------------------------------------------
   // ✅ STAGGER REPORT EMAILS (single cron, no sleeps)
@@ -881,7 +871,7 @@ const today = new Date();
     from: from,
     to: toList.length ? toList : bccList,
     bcc: toList.length && bccList.length ? bccList : undefined,
-    subject,
+    subject: emailSubject,
     html: tablePreview,
     reply_to: REPLY_TO || undefined,
     attachments: [
@@ -920,7 +910,9 @@ if (scheduledAtIso && allowScheduled && (!payload.attachments || payload.attachm
       bcc: bccList,
       subject: emailSubject,
       filename,
-      rowCount: Array.isArray(numbered) ? numbered.length : 0,
+      chairCount: toListPref.length,
+      rowCount: sorted.length,
+      ...(includeAttachmentPreview ? { html: tablePreview, xlsx: xlsxBuf.toString("base64") } : {}),
     };
   }
 

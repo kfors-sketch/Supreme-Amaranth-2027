@@ -336,6 +336,9 @@
     </div>
   </div>
 
+  <p><label for="chairFallbackEmail">Fallback email for items without a chairperson address</label><br>
+    <input type="email" id="chairFallbackEmail" autocomplete="off"></p>
+
   <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:10px;">
     <label style="display:flex;gap:8px;align-items:center;">
       <input type="checkbox" id="zipMonthly" />
@@ -482,10 +485,16 @@
               <button id="btnActDownload" class="btn sm secondary">Download .xlsx</button>
             </div>
             <div class="group" style="max-width:200px">
+              <button id="btnActPreview" class="btn sm secondary" type="button">Preview email &amp; attachment</button>
               <button id="btnActEmail" class="btn sm">Email Chair(s)</button>
             </div>
           </div>
-          <p class="muted mt-4" id="sendMsg"></p>
+          <p class="muted mt-4" id="sendMsg" role="status"></p>
+          <div id="chairEmailPreview" hidden>
+            <p id="chairPreviewSubject"></p>
+            <pre id="chairPreviewBody" style="white-space:pre-wrap"></pre>
+            <button type="button" class="btn sm secondary" id="chairPreviewDownload">Download preview attachment</button>
+          </div>
         </div>
 
         <div class="card">
@@ -1279,6 +1288,13 @@ function getOrderKey(r){
         } catch(e) {}
       }
 
+      if (kind === 'addon') {
+        const { AD_BOOK_OPTIONS, adBookItemName } = await import('/assets/js/ad-book-options.js');
+        const ids = new Set(list.map(item => item.id));
+        list.push(...AD_BOOK_OPTIONS.filter(item => !ids.has(item.id)).map(item => ({
+          id: item.id, name: adBookItemName(item), chairEmails: []
+        })));
+      }
       list = filterCatalogForKind(kind, list);
       caches[kind]=list;
       return list;
@@ -1343,7 +1359,8 @@ function getOrderKey(r){
       await downloadServerCsv(extra);
     });
 
-    document.getElementById('btnActEmail').addEventListener('click',async()=>{
+    async function sendOrPreviewChairReport(previewOnly){
+      $('#chairEmailPreview').hidden = true;
       const kind=$('#actCategory').value;
       const opt=$('#actChoice').selectedOptions[0];
       if(!kind)return alert('Choose category');
@@ -1356,6 +1373,7 @@ function getOrderKey(r){
         kind,
         id,
         label,
+        previewOnly,
         scope: scopeMode,
         channel: String(document.getElementById('reportChannel')?.value || 'auto'),
       };
@@ -1366,7 +1384,7 @@ function getOrderKey(r){
         payload.startYMD=s; payload.endYMD=e;
       }
 
-      $('#sendMsg').textContent='Sending…';
+      $('#sendMsg').textContent=previewOnly ? 'Generating preview…' : 'Sending…';
       try{
         const r=await fetch('/api/router?action=send_item_report',{
           method:'POST',
@@ -1375,11 +1393,32 @@ function getOrderKey(r){
         });
         const j=await r.json();
         if(!r.ok) throw new Error(j?.error||j?.message||'Failed');
-        $('#sendMsg').textContent=`Email queued. (${j.count||0} rows)`;
+        if (previewOnly) {
+          $('#chairPreviewSubject').textContent = j.subject;
+          const body = new DOMParser().parseFromString(j.html, 'text/html').body;
+          $('#chairPreviewBody').textContent = [...body.querySelectorAll('p, div > div')]
+            .map(line => line.textContent.trim()).filter(Boolean).join('\n');
+          $('#chairPreviewDownload').onclick = () => {
+            const bytes = Uint8Array.from(atob(j.xlsx), character => character.charCodeAt(0));
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = j.filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          };
+          $('#chairEmailPreview').hidden = false;
+          $('#sendMsg').textContent = `Preview ready. ${j.rowCount} order rows. Recipients: ${j.to.join(', ') || 'none'}.`;
+        } else {
+          $('#sendMsg').textContent = `Email queued. (${j.count||0} rows)`;
+        }
       }catch(e){
-        $('#sendMsg').textContent='Send failed: '+e.message;
+        $('#sendMsg').textContent=(previewOnly ? 'Preview failed: ' : 'Send failed: ')+e.message;
       }
-    });
+    }
+
+    $('#btnActPreview').addEventListener('click', () => sendOrPreviewChairReport(true));
+    $('#btnActEmail').addEventListener('click', () => sendOrPreviewChairReport(false));
 
     let currentRefundCtx=null;
 
@@ -1677,6 +1716,7 @@ async function loadZipPrefs() {
 
     const chEl = document.getElementById('reportChannel');
     if (chEl) chEl.value = selectedChannel;
+    document.getElementById('chairFallbackEmail').value = payload?.prefs?.chairFallbackEmail || '';
 
     if (status) {
       status.textContent =
@@ -1692,6 +1732,8 @@ async function saveZipPrefs() {
   const monthly = !!document.getElementById("zipMonthly")?.checked;
   const weekly  = !!document.getElementById("zipWeekly")?.checked;
   const channel = normalizeChannelValue(document.getElementById('reportChannel')?.value || 'auto');
+  const chairFallback = document.getElementById('chairFallbackEmail');
+  if (!chairFallback.reportValidity()) return;
 
   try {
     if (status) status.textContent = "Saving…";
@@ -1701,6 +1743,7 @@ async function saveZipPrefs() {
     const body = {
       channel,
       mode: channel, // harmless if ignored; some server code used "mode"
+      chairFallbackEmail: chairFallback.value.trim(),
       prefs: {
         channel,
         receiptZip: { monthly, weekly }

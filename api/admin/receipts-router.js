@@ -118,9 +118,15 @@ export async function handleReceiptsZipRoute(req, res, ctx = {}) {
       const weekly = !!body?.weekly;
       const channel = body?.channel ? String(body.channel) : undefined;
 
+      const chairFallbackEmail = body.chairFallbackEmail === undefined
+        ? undefined : String(body.chairFallbackEmail).trim();
+      if (chairFallbackEmail && !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(chairFallbackEmail)) {
+        return !!REQ_ERR(res, 400, "invalid-chair-fallback-email", { requestId });
+      }
       const next = await setReportingPrefs({
         receiptZip: { monthly, weekly },
         ...(channel ? { channel } : {}),
+        chairFallbackEmail,
       });
 
       return !!REQ_OK(res, { requestId, ok: true, prefs: next });

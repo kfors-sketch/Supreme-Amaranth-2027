@@ -1,3 +1,5 @@
+import { adBookReportItems, chairReportKind } from "./chair-report-items.js";
+import { normalizeChannel } from "./report-channel.js";
 // /api/admin/reports-router.js
 import {
   REQ_OK,
@@ -121,6 +123,15 @@ export async function handleReportsRoute(req, res, ctx = {}) {
       const scope = String(body?.scope || "current-month");
 
       const payload = { kind, id, label, scope };
+      const { mode } = await getEffectiveReportMode();
+      const selected = normalizeChannel(body.channel);
+      payload.mode = selected === "auto" ? mode : selected;
+      if (body.previewOnly === true) {
+        payload.previewOnly = true;
+        payload.includeAttachmentPreview = true;
+      } else if (payload.mode !== "live") {
+        return REQ_ERR(res, 400, "Use Send Test Chair Report Emails for test orders.", { requestId });
+      }
 
       const startYMD = String(body?.startYMD || body?.start || body?.from || "").trim();
       const endYMD = String(body?.endYMD || body?.end || body?.to || "").trim();
@@ -310,13 +321,16 @@ export async function handleReportsRoute(req, res, ctx = {}) {
     const scope = String(body?.scope || "current-month").trim();
     const previewOnly = !!body?.previewOnly;
 
-    const { mode: reportMode } = await getEffectiveReportMode();
+    const { mode } = await getEffectiveReportMode();
+    const selected = normalizeChannel(body?.channel);
+    const reportMode = selected === "auto" ? mode : selected;
     if (!to) return REQ_ERR(res, 400, "missing-test-email", { requestId });
 
     const freqNorm = frequency === "all" ? "all" : normalizeReportFrequency(frequency);
 
     await loadAllOrdersWithRetry();
-    const ids = await kvSmembersSafe("itemcfg:index");
+    const indexedIds = await kvSmembersSafe("itemcfg:index");
+    const ids = new Set([...indexedIds, ...adBookReportItems.map((item) => item.id)]);
 
     let sent = 0,
       skipped = 0,
@@ -326,7 +340,8 @@ export async function handleReportsRoute(req, res, ctx = {}) {
 
     for (const itemId of ids) {
       const cfg = await kvHgetallSafe(`itemcfg:${itemId}`);
-      const itemFreq = normalizeReportFrequency(cfg?.reportFrequency || cfg?.frequency || "monthly");
+      const adBookItem = adBookReportItems.find((item) => item.id === itemId);
+      const itemFreq = normalizeReportFrequency(cfg?.reportFrequency || cfg?.frequency || adBookItem?.reportFrequency || "monthly");
 
       if (freqNorm !== "all" && itemFreq !== freqNorm) {
         skipped++;
@@ -335,9 +350,9 @@ export async function handleReportsRoute(req, res, ctx = {}) {
 
       try {
         const r = await sendItemReportEmailInternal({
-          kind: cfg?.kind || cfg?.type || "item",
+          kind: chairReportKind(itemId, cfg?.kind || cfg?.type || adBookItem?.kind || "item"),
           id: itemId,
-          label: cfg?.label || cfg?.name || itemId,
+          label: cfg?.label || cfg?.name || adBookItem?.name || itemId,
           scope,
           toOverride: [to],
           subjectPrefix: `[TEST ${freqNorm}] `,
@@ -353,6 +368,9 @@ export async function handleReportsRoute(req, res, ctx = {}) {
           ok: !!r?.ok,
           preview: !!r?.preview,
           rowCount: r?.rowCount || 0,
+          chairCount: r?.chairCount,
+          subject: r?.subject,
+          filename: r?.filename,
           error: r?.error || null,
         });
       } catch (e) {

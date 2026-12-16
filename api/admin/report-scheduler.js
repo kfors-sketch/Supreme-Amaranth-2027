@@ -1,5 +1,6 @@
 // /api/admin/report-scheduler.js
 import { kv } from "@vercel/kv";
+import { adBookReportItems, chairReportKind } from "./chair-report-items.js";
 
 // FORCE RERUN FLAG (allows multiple test runs per day)
 const FORCE_RERUN = process.env.REPORTS_FORCE_RERUN === "1";
@@ -285,6 +286,7 @@ export async function runScheduledChairReports({ now = new Date(), reportWeekday
   for (const a of addons) pushItem("addon", a);
   for (const p of products) pushItem("catalog", p);
   for (const t of tours) pushItem("tour", t);
+  for (const ad of adBookReportItems) pushItem(ad.kind, ad);
 
   let sent = 0;
   let errors = 0;
@@ -320,7 +322,7 @@ export async function runScheduledChairReports({ now = new Date(), reportWeekday
       const publishEndMs = Date.parse(cfg?.publishEnd || item.fromList?.publishEnd || "");
 
       const label = cfg?.name || item.label || id;
-      const kind = String(cfg?.kind || "").toLowerCase() || item.kind;
+      const kind = chairReportKind(id, cfg?.kind || item.kind);
 
       const freq = normalizeFrequency(
         cfg?.reportFrequency ??
